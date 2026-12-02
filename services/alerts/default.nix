@@ -26,6 +26,50 @@ let
     text = builtins.readFile ./alerts.sh;
   };
 
+  # Both services run unprivileged and sandboxed; the webhook is the only
+  # secret they see, handed over by systemd and readable only by that run
+  sandbox = {
+    LoadCredential = "slack-webhook:${webhookFile}";
+    DynamicUser = true;
+    PrivateTmp = true;
+    PrivateDevices = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHostname = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    CapabilityBoundingSet = "";
+    NoNewPrivileges = true;
+    LockPersonality = true;
+    MemoryDenyWriteExecute = true;
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    # AF_UNIX for systemctl's D-Bus calls
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+      "AF_UNIX"
+    ];
+    SystemCallArchitectures = "native";
+    SystemCallFilter = [
+      "@system-service"
+      "~@privileged"
+    ];
+    UMask = "0077";
+  };
+
+  upgradeNotify = pkgs.writeShellApplication {
+    name = "upgrade-notify";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = builtins.readFile ./upgrade-notify.sh;
+  };
+
   mountUnits = map (path: "${utils.escapeSystemdPath path}.mount") cfg.mounts;
 in
 {
@@ -46,40 +90,25 @@ in
       # skipped, not failed, until the webhook is put in place
       unitConfig.ConditionPathExists = webhookFile;
       environment.SELF_UNIT = "alerts.service";
-      serviceConfig = {
+      serviceConfig = sandbox // {
         Type = "oneshot";
         ExecStart = "${lib.getExe alerts} ${config.networking.hostName} ${lib.escapeShellArgs mountUnits}";
-        # the webhook is handed over by systemd and readable only by this run
-        LoadCredential = "slack-webhook:${webhookFile}";
-        DynamicUser = true;
         StateDirectory = "alerts";
-        PrivateTmp = true;
-        PrivateDevices = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        CapabilityBoundingSet = "";
-        NoNewPrivileges = true;
-        LockPersonality = true;
-        MemoryDenyWriteExecute = true;
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        RestrictSUIDSGID = true;
-        # AF_UNIX for systemctl's D-Bus calls
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [
-          "@system-service"
-          "~@privileged"
-        ];
-        UMask = "0077";
+      };
+    };
+
+    # After every successful nightly upgrade (modules/auto-upgrade.nix): what
+    # changed and whether it's rebooting (upgrade-notify.sh)
+    systemd.services.nixos-upgrade.onSuccess = lib.mkIf config.system.autoUpgrade.enable [
+      "upgrade-notify.service"
+    ];
+    systemd.services.upgrade-notify = {
+      description = "Tell Slack what the nightly upgrade did";
+      unitConfig.ConditionPathExists = webhookFile;
+      serviceConfig = sandbox // {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe upgradeNotify} ${config.networking.hostName}";
+        StateDirectory = "upgrade-notify";
       };
     };
 
