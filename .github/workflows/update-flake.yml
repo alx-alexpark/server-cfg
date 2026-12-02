@@ -13,7 +13,11 @@ jobs:
   update:
     runs-on: ubuntu-latest
     env:
-      NIX_CONFIG: experimental-features = nix-command flakes
+      # Without a token, Nix's GitHub API calls share the runner's anonymous
+      # rate limit and `nix flake update` fails with HTTP 403 (as on 2026-12-02)
+      NIX_CONFIG: |
+        experimental-features = nix-command flakes
+        access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +27,9 @@ jobs:
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
 
       - name: Update flake inputs
-        run: nix flake update
+        run: |
+          cp flake.lock "$RUNNER_TEMP/flake.lock.before"
+          nix flake update
 
       - name: Build systems to check the update
         run: |
@@ -43,3 +49,32 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Update flake.lock"
           git push
+
+      # The same Slack webhook as the servers (services/alerts), as the
+      # SLACK_WEBHOOK repository secret; skipped while that isn't set
+      - name: Tell Slack
+        if: always()
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          OUTCOME: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK" ]; then
+            echo "No SLACK_WEBHOOK secret; not posting"
+            exit 0
+          fi
+          before="$RUNNER_TEMP/flake.lock.before"
+          if [ "$OUTCOME" != success ]; then
+            text=":x: *flake.lock* update failed, so the servers won't get new packages tonight: $RUN_URL"
+          elif [ -f "$before" ] && ! cmp -s "$before" flake.lock; then
+            changes=$(jq -rn --slurpfile a "$before" --slurpfile b flake.lock '
+              $b[0].nodes | to_entries[] | select(.value.locked.rev != null)
+              | .key as $k | ($a[0].nodes[$k].locked.rev // "none") as $old
+              | select($old != .value.locked.rev)
+              | "• \($k): \($old[0:7]) → \(.value.locked.rev[0:7]) (\(.value.locked.lastModified | strftime("%Y-%m-%d")))"')
+            text=":package: *flake.lock* updated; the servers install it from 03:00:"$'\n'"$changes"
+          else
+            text=":white_check_mark: *flake.lock* checked; nothing new upstream today"
+          fi
+          jq -n --arg text "$text" '{text: $text}' \
+            | curl -fsS --max-time 30 --retry 3 -H 'Content-Type: application/json' --data-binary @- "$SLACK_WEBHOOK"

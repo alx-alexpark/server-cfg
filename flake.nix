@@ -10,12 +10,20 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       disko,
       nixos-facter-modules,
       receipt-printer,
       ...
     }:
+    let
+      # The server-cfg commit each system was built from: `nixos-version --json`,
+      # and the Slack notices from services/alerts
+      revision = {
+        system.configurationRevision = self.rev or self.dirtyRev or null;
+      };
+    in
     {
       # Host names: <Among Us word><number>, e.g. sussy2, mogus3, imposter4, crewmate5.
       # The number is one counter across every machine, in or out of this repo: a new
@@ -28,6 +36,7 @@
         system = "x86_64-linux";
         modules = [
           disko.nixosModules.disko
+          revision
           ./hosts/imposter4
         ];
       };
@@ -36,6 +45,7 @@
         system = "x86_64-linux";
         modules = [
           disko.nixosModules.disko
+          revision
           ./hosts/amogus6
         ];
       };
@@ -45,6 +55,7 @@
         specialArgs = { inherit receipt-printer; };
         modules = [
           disko.nixosModules.disko
+          revision
           ./hosts/crewmate5
         ];
       };
@@ -55,6 +66,7 @@
         system = "x86_64-linux";
         modules = [
           disko.nixosModules.disko
+          revision
           ./hosts/usb-boot
         ];
       };
