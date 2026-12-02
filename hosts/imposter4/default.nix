@@ -13,6 +13,7 @@
     ../../modules/base.nix
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
+    ../../services/alerts
   ];
 
   boot.loader.grub = {

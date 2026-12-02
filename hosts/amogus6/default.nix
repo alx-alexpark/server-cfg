@@ -17,6 +17,7 @@ in
     ../../modules/caddy.nix
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
+    ../../services/alerts
     ../../services/forgejo
     ../../services/github-mirror
     ../../services/searxng
@@ -76,6 +77,9 @@ in
       "x-systemd.after=storagebox-key.service"
     ];
   };
+
+  # Slack hears if the Storage Box isn't mounted (services/alerts)
+  services.alerts.mounts = [ (config.services.nextcloud.datadir + "/data") ];
 
   # Hetzner's published Storage Box host key (SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM)
   programs.ssh.knownHosts.storagebox = {
