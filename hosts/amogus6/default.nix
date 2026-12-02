@@ -24,6 +24,7 @@ in
     ../../services/nextcloud
     ../../services/simplelogin
     ../../services/authentik
+    ../../services/backup
   ];
 
   # Hetzner Storage Box sub-account over SFTP with an SSH key, as Nextcloud's data
@@ -81,9 +82,13 @@ in
   # Slack hears if the Storage Box isn't mounted (services/alerts)
   services.alerts.mounts = [ (config.services.nextcloud.datadir + "/data") ];
 
-  # Hetzner's published Storage Box host key (SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM)
+  # Hetzner's published Storage Box host key (SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM),
+  # for Nextcloud's sub-account and the backups' (services/backup)
   programs.ssh.knownHosts.storagebox = {
-    hostNames = [ "[u731385-sub2.your-storagebox.de]:23" ];
+    hostNames = [
+      "[u731385-sub2.your-storagebox.de]:23"
+      "[u731385-sub3.your-storagebox.de]:23"
+    ];
     publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs";
   };
 
