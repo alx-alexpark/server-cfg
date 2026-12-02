@@ -13,7 +13,11 @@ jobs:
   update:
     runs-on: ubuntu-latest
     env:
-      NIX_CONFIG: experimental-features = nix-command flakes
+      # Without a token, Nix's GitHub API calls share the runner's anonymous
+      # rate limit and `nix flake update` fails with HTTP 403 (as on 2026-12-02)
+      NIX_CONFIG: |
+        experimental-features = nix-command flakes
+        access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
