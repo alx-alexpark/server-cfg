@@ -1,7 +1,9 @@
 # SimpleLogin's "Log in with SSO": an OIDC provider and application that only
 # members of the "simplelogin" and "admin-simplelogin" groups can use. Add
 # people in the admin interface (Directory > Groups). Their first login creates
-# their SimpleLogin account, with their Authentik email as its mailbox. Members
+# their SimpleLogin account, with their Authentik email as its mailbox, and ties
+# it to their Authentik user ID: later logins go by that ID, never by email, so
+# an email change in Authentik can't hand the account to someone else. Members
 # of "admin-simplelogin" are also SimpleLogin admins, updated on each SSO login
 # (services/simplelogin/build/patch-oidc.py). It gives no rights in Authentik.
 #
@@ -48,6 +50,10 @@ entries:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+      # SimpleLogin ties each account to this ID (services/simplelogin/build/
+      # patch-oidc.py). It's Authentik's default, written out because changing
+      # it would give everyone a new ID and lock them out of SimpleLogin.
+      sub_mode: hashed_user_id
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
 
   - model: authentik_core.application

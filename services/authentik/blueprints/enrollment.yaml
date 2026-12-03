@@ -108,8 +108,10 @@ entries:
       hibp_allowed_count: 0
       error_message: Use a longer password that isn't common or leaked.
 
-  # Emails must be unique: SimpleLogin finds accounts by the email Authentik
-  # sends, so a second user with your address would get into your account.
+  # Emails must be unique. SimpleLogin goes by Authentik user ID, but an
+  # account that hasn't logged in with SSO yet is matched by email the first
+  # time (services/simplelogin/build/patch-oidc.py), so a second user with your
+  # address could claim it before you do.
   - model: authentik_policies_expression.expressionpolicy
     id: unique-email
     identifiers:
