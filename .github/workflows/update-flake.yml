@@ -21,15 +21,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Pinned to a commit: this job can push to main.
       - name: Install Nix
-        run: |
-          sh <(curl -L https://nixos.org/nix/install) --no-daemon
-          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
+      # Everything except our own repos (sussy-map, receipt-printer). Their NixOS
+      # modules run as root on the servers, so a push to one of them would reach
+      # a server by itself the next night. Bump those by hand after pushing:
+      #   nix flake update sussy-map
       - name: Update flake inputs
         run: |
           cp flake.lock "$RUNNER_TEMP/flake.lock.before"
-          nix flake update
+          inputs=$(jq -r '.nodes as $n | .nodes.root.inputs | to_entries[]
+            | select($n[.value].locked.owner != "alx-alexpark") | .key' flake.lock)
+          echo "Updating: $inputs"
+          nix flake update $inputs
 
       - name: Build systems to check the update
         run: |
