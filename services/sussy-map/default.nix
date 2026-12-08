@@ -19,9 +19,19 @@ in
   #   cat /var/lib/secrets/sussy-map.env
   #   edit MAP_PASSWORD there, then systemctl restart sussy-map
   # Nicknames and notes are in /var/lib/private/sussy-map/edits.json.
+  #
+  # Yale sign-in: add GOOGLE_CLIENT_ID=... to that same env file (the OAuth
+  # client's redirect URI is https://map.sus.cx/auth/google/callback), then
+  # systemctl restart sussy-map. Without it, only the password works. Admins
+  # (ADMIN_EMAILS there, default a.x.park@yale.edu) manage who else can sign in
+  # from [people] in the app; the list is /var/lib/private/sussy-map/users.json.
+  # sussy-map-google-keys downloads Google's public keys hourly; the map itself
+  # still has no network.
   imports = [ sussy-map.nixosModules.default ];
 
   services.sussy-map.enable = true;
+  services.sussy-map.url = "https://${domain}";
+  services.sussy-map.google.enable = true;
 
   services.caddy.virtualHosts = lib.mkIf public {
     ${domain}.extraConfig = ''
