@@ -5,9 +5,12 @@
   ...
 } @ args:
 let
+  # Tailscale's IPv4 (CGNAT) and IPv6 ranges: the YubiKey FIDO keys (Ed25519,
+  # flagged by the Dec 2026 NSA guidance) only work from inside the tailnet.
+  tailscaleOnly = ''from="100.64.0.0/10,fd7a:115c:a1e0::/48"'';
   sshKeys = [
-    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAKWfF9y67GxL3jIFcQfWvTOBOyIPtreimhYpxTHJ3CcAAAABHNzaDo= a@susbook.local"
-    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAINlmapiWuvpREQGuJJBP/Pv2N3Tt9zIhXIkcAlFt0ZsnAAAABHNzaDo= a@susbook.local"
+    "${tailscaleOnly} sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAKWfF9y67GxL3jIFcQfWvTOBOyIPtreimhYpxTHJ3CcAAAABHNzaDo= a@susbook.local"
+    "${tailscaleOnly} sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAINlmapiWuvpREQGuJJBP/Pv2N3Tt9zIhXIkcAlFt0ZsnAAAABHNzaDo= a@susbook.local"
     # Hybrid post-quantum key (ML-DSA-44 + Ed25519, OpenSSH 10.6+). File key on
     # Alex's Mac, passphrase in 1Password. The two sk-ed25519 keys above stay until
     # this key and the YubiKey PIV RSA key are confirmed working on every host.
