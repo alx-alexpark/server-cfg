@@ -7,6 +7,8 @@
     url = "github:alx-alexpark/receipt-printer";
     flake = false;
   };
+  inputs.sussy-map.url = "github:alx-alexpark/sussy-map";
+  inputs.sussy-map.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs =
     {
@@ -15,6 +17,7 @@
       disko,
       nixos-facter-modules,
       receipt-printer,
+      sussy-map,
       ...
     }:
     let
@@ -43,6 +46,7 @@
 
       nixosConfigurations.amogus6 = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
+        specialArgs = { inherit sussy-map; };
         modules = [
           disko.nixosModules.disko
           revision
