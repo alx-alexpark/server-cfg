@@ -83,11 +83,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796770752,
-        "narHash": "sha256-HfRqr2yRuhFDP2evhj2cyZ5GcX8LkzxdtsEpyIpUhyw=",
+        "lastModified": 1796779216,
+        "narHash": "sha256-0twzqHEU7g4G/apzMN3UnezULk4lrsxQ5RP46Qi9Qwc=",
         "owner": "alx-alexpark",
         "repo": "sussy-map",
-        "rev": "f2df927d9f301135deb2ea603ae00bda710b4e01",
+        "rev": "6d7f75101acf9a95af8dff920ebc5bfa17d57981",
         "type": "github"
       },
       "original": {

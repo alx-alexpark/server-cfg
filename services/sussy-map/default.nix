@@ -18,13 +18,17 @@ in
   #
   # Sign-in is Yale CAS (through Google). Anyone at Yale can look; everyone who
   # signs in shows up in [people] as a viewer, and admins make them editors or
-  # admins there. The list is /var/lib/private/sussy-map/users.json.
+  # admins there. People make groups and share when they'll be in a building;
+  # everyone in those groups gets an email.
   # /var/lib/secrets/sussy-map.env holds GOOGLE_CLIENT_ID=... (the OAuth client's
-  # redirect URI is https://map.sus.cx/auth/google/callback) and optionally
-  # ADMIN_EMAILS=... (default a.x.park@yale.edu); after editing it,
-  # systemctl restart sussy-map. sussy-map-google-keys downloads Google's public
-  # keys hourly; the map itself still has no network.
-  # Nicknames and notes are in /var/lib/private/sussy-map/edits.json.
+  # redirect URI is https://map.sus.cx/auth/google/callback), optionally
+  # ADMIN_EMAILS=... (default a.x.park@yale.edu), and SMTP_URL=... and
+  # MAIL_FROM=... for email; after editing it, systemctl restart sussy-map.
+  # sussy-map-google-keys downloads Google's public keys hourly and
+  # sussy-map-send-mail sends queued email every minute; the map itself still
+  # has no network.
+  # Nicknames, notes, roles, groups and plans are in the local Postgres
+  # (database "sussy-map", peer auth over /run/postgresql; the module turns it on).
   imports = [ sussy-map.nixosModules.default ];
 
   services.sussy-map.enable = true;
