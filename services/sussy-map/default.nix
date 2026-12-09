@@ -12,7 +12,7 @@ let
   public = true;
 in
 {
-  # A Sussy Baka's Guide to Yale (github:alx-alexpark/sussy-map). The map runs
+  # Sussy Map (github:alx-alexpark/sussy-map). The map runs
   # with no network access at all; Caddy reaches it through a Unix socket that
   # only the caddy group can use.
   #
