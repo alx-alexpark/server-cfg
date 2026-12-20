@@ -25,6 +25,7 @@ in
     ../../services/simplelogin
     ../../services/authentik
     ../../services/sussy-map
+    ../../services/bookstack
   ];
 
   # Hetzner Storage Box sub-account over SFTP with an SSH key, as Nextcloud's data

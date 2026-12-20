@@ -105,6 +105,24 @@ let
     chmod 400 ${secretsDir}/nextcloud-oidc.env
   '';
 
+  # The wiki's (BookStack) OIDC client secret, the same way: services/bookstack
+  # copies wikiOidcSecret (root-only) for BookStack, and the worker gets a copy
+  # for blueprints/wiki.yaml
+  wikiOidcSecret = "/var/lib/secrets/wiki-oidc-secret";
+  generateWikiOidcSecret = pkgs.writeShellScript "wiki-oidc-secret" ''
+    set -eu
+    umask 077
+    install -d -m 700 "$(dirname ${wikiOidcSecret})"
+    if [ ! -s ${wikiOidcSecret} ]; then
+      ${pkgs.openssl}/bin/openssl rand -hex 48 > ${wikiOidcSecret}
+    fi
+    install -d -m 700 -o ${user} -g ${user} ${secretsDir}
+    printf 'WIKI_OIDC_CLIENT_SECRET=%s\n' "$(cat ${wikiOidcSecret})" \
+      > ${secretsDir}/wiki-oidc.env
+    chown ${user}:${user} ${secretsDir}/wiki-oidc.env
+    chmod 400 ${secretsDir}/wiki-oidc.env
+  '';
+
   common = {
     podman.user = user;
     # picks up Postgres patch releases on restart; Authentik itself is pinned
@@ -274,6 +292,16 @@ in
       };
     };
 
+    wiki-oidc-secret = {
+      description = "Generate the wiki's OIDC client secret for Authentik";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = generateWikiOidcSecret;
+      };
+    };
+
     authentik-pod = {
       description = "Podman pod for Authentik";
       wantedBy = [ "multi-user.target" ];
@@ -284,6 +312,7 @@ in
       requires = [
         "simplelogin-oidc-secret.service"
         "nextcloud-oidc-secret.service"
+        "wiki-oidc-secret.service"
       ];
       after = [
         "network-online.target"
@@ -291,6 +320,7 @@ in
         "user@${toString uid}.service"
         "simplelogin-oidc-secret.service"
         "nextcloud-oidc-secret.service"
+        "wiki-oidc-secret.service"
       ];
       environment.HOME = home;
       unitConfig.RequiresMountsFor = "/run/user/${toString uid}/containers";
@@ -355,11 +385,13 @@ in
       in
       worker
       // {
-        # SIMPLELOGIN_OIDC_CLIENT_SECRET and NEXTCLOUD_OIDC_CLIENT_SECRET, for
-        # blueprints/simplelogin.yaml and blueprints/nextcloud.yaml
+        # SIMPLELOGIN_OIDC_CLIENT_SECRET, NEXTCLOUD_OIDC_CLIENT_SECRET and
+        # WIKI_OIDC_CLIENT_SECRET, for blueprints/simplelogin.yaml,
+        # blueprints/nextcloud.yaml and blueprints/wiki.yaml
         environmentFiles = worker.environmentFiles ++ [
           "${secretsDir}/simplelogin-oidc.env"
           "${secretsDir}/nextcloud-oidc.env"
+          "${secretsDir}/wiki-oidc.env"
         ];
         # our blueprints, read-only; the worker applies them when they change
         volumes = worker.volumes ++ [
@@ -367,6 +399,7 @@ in
           "${./blueprints/enrollment.yaml}:/blueprints/sussynet/enrollment.yaml:ro"
           "${./blueprints/simplelogin.yaml}:/blueprints/sussynet/simplelogin.yaml:ro"
           "${./blueprints/nextcloud.yaml}:/blueprints/sussynet/nextcloud.yaml:ro"
+          "${./blueprints/wiki.yaml}:/blueprints/sussynet/wiki.yaml:ro"
         ];
       };
   };

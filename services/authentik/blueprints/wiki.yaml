@@ -1,0 +1,94 @@
+# The wiki's (BookStack, services/bookstack) "Log in with SussyNet": an OIDC
+# provider and application that only members of the "wiki" and "wiki-admin"
+# groups can use. Add people in the admin interface (Directory > Groups). Their
+# first login creates their wiki account.
+#
+# Members of "wiki" are BookStack Editors and members of "wiki-admin" are
+# BookStack Admins: the wiki_roles claim below names the BookStack role, and
+# BookStack resets each person's roles to it at every login. It doesn't make
+# them Authentik admins.
+#
+# The client secret is generated on the server (services/authentik/default.nix,
+# wiki-oidc-secret) and reaches this file through the worker's environment, so
+# it never appears in the repo.
+version: 1
+metadata:
+  name: SussyNet Wiki
+entries:
+  - model: authentik_core.group
+    id: group
+    identifiers:
+      name: wiki
+    attrs:
+      is_superuser: false
+
+  - model: authentik_core.group
+    id: wiki-admin
+    identifiers:
+      name: wiki-admin
+    attrs:
+      is_superuser: false
+
+  # Only the BookStack role, not the person's other Authentik groups. Always a
+  # list: an empty one takes away every role.
+  - model: authentik_providers_oauth2.scopemapping
+    id: roles-mapping
+    identifiers:
+      name: "SussyNet Wiki: roles"
+    attrs:
+      scope_name: wiki
+      description: Wiki role
+      expression: |
+        if ak_is_group_member(request.user, name="wiki-admin"):
+            return {"wiki_roles": ["admin"]}
+        if ak_is_group_member(request.user, name="wiki"):
+            return {"wiki_roles": ["editor"]}
+        return {"wiki_roles": []}
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider
+    identifiers:
+      name: Wiki
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      client_id: wiki
+      client_secret: !Env WIKI_OIDC_CLIENT_SECRET
+      grant_types:
+        - authorization_code
+      redirect_uris:
+        - matching_mode: strict
+          url: https://wiki.parkalex.dev/oidc/callback
+          redirect_uri_type: authorization
+      include_claims_in_id_token: true
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !KeyOf roles-mapping
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+
+  - model: authentik_core.application
+    id: application
+    identifiers:
+      slug: wiki
+    attrs:
+      name: Wiki
+      provider: !KeyOf provider
+      meta_launch_url: https://wiki.parkalex.dev
+      meta_description: Wiki
+      policy_engine_mode: any
+
+  # Without bindings every user could use it; with these, only the two groups
+  # (policy_engine_mode any: either one is enough)
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf application
+      group: !KeyOf group
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf application
+      group: !KeyOf wiki-admin
+      order: 10
