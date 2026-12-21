@@ -19,7 +19,7 @@ jobs:
         experimental-features = nix-command flakes
         access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       # Pinned to a commit: this job can push to main.
       - name: Install Nix
