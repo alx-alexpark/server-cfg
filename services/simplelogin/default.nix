@@ -20,7 +20,7 @@ let
   # Pinned, because every upgrade runs database migrations; the update checker
   # (services/update-checker) says on Slack when a new release is out.
   # simplelogin/app on Docker Hub stopped in 2022; app-ci has the releases.
-  version = "v4.83.7";
+  version = "v4.83.9";
 
   # Owns the keys and data directories; the app containers run as it
   uid = 2002;
