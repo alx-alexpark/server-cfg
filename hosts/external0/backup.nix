@@ -4,8 +4,8 @@
 # Proxmox node (sanoid) cover only the sftpgo VM's files.
 #
 # The Storage Box only sees encrypted data. The password is generated here once.
-# Without it the backup can't be read, so keep a copy somewhere else:
-#   cat /var/lib/secrets/restic-password
+# Without it the backup can't be read, so there's a copy in 1Password (item
+# y2spfqin6hmlmjm535bagi47vi). If it's ever generated again, update that too.
 #
 # The Storage Box needs this host's key once; its password, or a host that can
 # already log in, installs it:
