@@ -1,6 +1,6 @@
 # Grafana. People sign in with Authentik: "monitoring" can look, "monitoring-admin"
 # are Grafana admins. Everything else is set up from here, so changes made to the
-# dashboard or alerts in the browser don't last.
+# dashboards (./dashboards) or alerts in the browser don't last.
 #
 # There is also a local admin, for when Authentik is down. It only works from home
 # or Tailscale. As root:
@@ -26,8 +26,11 @@ let
 
   datasource = "prometheus";
 
-  dashboards = pkgs.writeTextDir "overview.json" (
-    builtins.toJSON (import ./dashboard.nix { inherit lib datasource; })
+  dashboards = pkgs.linkFarm "grafana-dashboards" (
+    map (dashboard: {
+      name = "${dashboard.uid}.json";
+      path = pkgs.writeText "${dashboard.uid}.json" (builtins.toJSON dashboard);
+    }) (import ./dashboards { inherit lib datasource; })
   );
 
   # Fires for each series where `expr` is above `above`, once it has been for `for`
@@ -206,6 +209,7 @@ in
         check_for_updates = false;
         check_for_plugin_updates = false;
       };
+      dashboards.default_home_dashboard_path = "${dashboards}/overview.json";
       plugins.plugin_admin_enabled = false;
       snapshots.external_enabled = false;
       public_dashboards.enabled = false;

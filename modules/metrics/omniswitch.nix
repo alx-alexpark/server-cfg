@@ -40,18 +40,14 @@ let
     (gauge "omniswitch_fan_rpm" "${chassis}.11.1.4" "Fan speed" fan)
     (gauge "omniswitch_part_status" "${physical}.2" "1 up, 2 down, 6 not present, 7 unpowered; others are normal states" part)
     (gauge "omniswitch_supply_watts" "${physical}.34" "Power drawn through a power supply" part)
-    (gauge "omniswitch_poe_port_power" "${poe}.1.1.2" "PoE power used by a port, as the switch reports it (probably milliwatts)" port)
+    (gauge "omniswitch_poe_port_power" "${poe}.1.1.2" "PoE power used by a port, in milliwatts" port)
     (gauge "omniswitch_poe_port_status" "${poe}.1.1.3" "1 on, 2 off, 3 searching, 4 fault, 6 denied" port)
+    (gauge "omniswitch_poe_max_watts" "${poe}.2.1.2" "Most power PoE may use" slot)
     (gauge "omniswitch_cpu_percent" "${health}.11" "CPU, one-minute average" slot)
     (gauge "omniswitch_memory_percent" "${health}.8" "Memory, one-minute average" slot)
-  ];
-  scalars = [
-    (gauge "omniswitch_poe_max_watts" "${poe}.9.1" "Most power PoE may use" { })
-    (gauge "omniswitch_poe_used_watts" "${poe}.9.2" "Power PoE is using" { })
   ];
 in
 {
   walk = map (m: m.oid) tables ++ [ "1.3.6.1.2.1.47.1.1.1.1.7" ];
-  get = map (m: "${m.oid}.0") scalars;
-  metrics = tables ++ scalars;
+  metrics = tables;
 }

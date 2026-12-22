@@ -161,7 +161,7 @@ in
         }
       )
     ]
-    ++ snmp "switch" [ "if_mib" "omniswitch" ] targets.switches
+    ++ snmp "switch" [ "system" "if_mib" "omniswitch" ] targets.switches
     ++ snmp "idrac" [ "idrac" ] targets.idracs;
 
     exporters.pve = {

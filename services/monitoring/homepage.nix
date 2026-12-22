@@ -17,6 +17,7 @@ let
   cookieSecret = "/var/lib/secrets/dash-cookie-secret";
 
   link = name: icon: href: description: { ${name} = { inherit icon href description; }; };
+  graphs = name: icon: uid: link name icon "https://grafana.parkalex.dev/d/${uid}";
   bookmark = name: abbr: href: { ${name} = [ { inherit abbr href; } ]; };
   # Up to four numbers on a tile, each from a Prometheus query
   numbers = metrics: {
@@ -48,6 +49,12 @@ in
       layout = [
         {
           Status = {
+            style = "row";
+            columns = 3;
+          };
+        }
+        {
+          Graphs = {
             style = "row";
             columns = 3;
           };
@@ -109,10 +116,21 @@ in
               widget = numbers [
                 (metric "Ports up" "count(ifOperStatus == 1)" (whole ""))
                 (metric "Traffic" "sum(rate(ifHCInOctets[5m])) * 8" { type = "bitrate"; })
-                (metric "PoE" "sum(omniswitch_poe_used_watts)" (whole " W"))
+                (metric "PoE" "sum(omniswitch_poe_port_power) / 1000" (whole " W"))
               ];
             };
           }
+        ];
+      }
+      {
+        # Made in ./dashboards
+        Graphs = [
+          (graphs "Overview" "mdi-view-dashboard" "overview" "Everything at a glance")
+          (graphs "Hosts" "mdi-server" "hosts" "CPU, memory, disks and heat")
+          (graphs "Proxmox" "mdi-cube-outline" "proxmox" "Nodes, VMs and storage")
+          (graphs "Switch" "mdi-switch" "switch" "Ports, traffic and PoE")
+          (graphs "Server hardware" "mdi-thermometer" "hardware" "iDRAC: heat, fans and power")
+          (graphs "Monitoring" "mdi-heart-pulse" "collection" "Whether this all works")
         ];
       }
       {
