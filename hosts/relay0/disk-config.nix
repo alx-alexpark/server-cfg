@@ -1,7 +1,7 @@
 {
   disko.devices.disk.main = {
-    # The first disk on Linode and most other VPS hosts; check with lsblk
-    device = "/dev/sda";
+    # VirtIO block
+    device = "/dev/vda";
     type = "disk";
     content = {
       type = "gpt";

@@ -10,7 +10,7 @@
   relay = {
     address = "10.100.0.1";
     # relay0's public IPv4 address
-    endpoint = null;
+    endpoint = "172.245.225.15";
     publicKey = null;
   };
 

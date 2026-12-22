@@ -1,4 +1,4 @@
-# Small cloud VPS in front of external0 (modules/relay). It holds no data and no
+# RackNerd VPS in front of external0 (modules/relay). It holds no data and no
 # certificates, so it can be replaced by changing DNS and modules/relay/link.nix.
 { modulesPath, ... }:
 {
@@ -14,19 +14,19 @@
 
   networking.hostName = "relay0";
 
-  # IPv4 from DHCP and IPv6 from router advertisements, as Linode does it. A
-  # provider with static addresses needs them set here before the install.
+  # RackNerd's addresses are static, IPv4 only
   networking.useDHCP = false;
   networking.useNetworkd = true;
   systemd.network.networks."10-wan" = {
-    matchConfig.Name = "en* eth*";
+    matchConfig.MACAddress = "00:16:3c:bd:ac:8d";
+    address = [ "172.245.225.15/26" ];
     networkConfig = {
-      DHCP = "ipv4";
-      IPv6AcceptRA = true;
-      # the address in DNS, not a random one
-      IPv6PrivacyExtensions = false;
+      Gateway = "172.245.225.1";
+      DNS = [
+        "8.8.8.8"
+        "8.8.4.4"
+      ];
     };
-    dhcpV4Config.UseDNS = true;
   };
 
   # Boots with either BIOS or UEFI
