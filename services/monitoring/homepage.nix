@@ -114,7 +114,7 @@ in
               icon = "mdi-switch";
               href = "https://sw1.pve.sus.cx";
               widget = numbers [
-                (metric "Ports up" "count(ifOperStatus == 1)" (whole ""))
+                (metric "Ports up" ''count(ifOperStatus{ifName=~"1/1/.*"} == 1)'' (whole ""))
                 (metric "Traffic" "sum(rate(ifHCInOctets[5m])) * 8" { type = "bitrate"; })
                 (metric "PoE" "sum(omniswitch_poe_port_power) / 1000" (whole " W"))
               ];
