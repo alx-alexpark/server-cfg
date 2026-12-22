@@ -165,6 +165,18 @@ in
           (bookmark "server-cfg" "CF" "https://github.com/alx-alexpark/server-cfg")
           (bookmark "Tailscale" "TS" "https://login.tailscale.com/admin/machines")
           (bookmark "Cloudflare" "CL" "https://dash.cloudflare.com")
+          (bookmark "Hetzner" "HZ" "https://console.hetzner.com")
+        ];
+      }
+      {
+        # Only open at home or over Tailscale
+        "pve.sus.cx" = [
+          (bookmark "amogusserver.pve.sus.cx" "AS" "https://amogusserver.pve.sus.cx:8006")
+          (bookmark "sussy2.pve.sus.cx" "S2" "https://sussy2.pve.sus.cx:8006")
+          (bookmark "mogus3.pve.sus.cx" "M3" "https://mogus3.pve.sus.cx:8006")
+          (bookmark "sw1.pve.sus.cx" "SW" "https://sw1.pve.sus.cx")
+          (bookmark "gw.pve.sus.cx" "GW" "https://gw.pve.sus.cx")
+          (bookmark "ap1.pve.sus.cx" "AP" "https://ap1.pve.sus.cx")
         ];
       }
     ];

@@ -484,8 +484,16 @@ let
     description = "What the iDRAC reports, even while the server is off";
     rows = [
       (row 4 [
-        (health "Overall" [ (query "{{instance}}" "globalSystemStatus") ])
-        (health "Power supplies" [ (query "Supply {{powerSupplyIndex}}" "powerSupplyStatus") ])
+        (wide 12 (health "Parts" [
+          (query "{{part}}" ''
+            max by (instance, part) (
+              label_replace(
+                {__name__=~"systemState.*StatusCombined|globalStorageStatus"},
+                "part", "$1", "__name__", "(?:systemState|global)(.*?)(?:Device)?Status(?:Combined)?"
+              )
+            )
+          '')
+        ]))
         (number { } "Power" "watt" [ (query "" "sum(${serverPower})") ])
         (number { } "Energy, last day" "kwatth" [ (query "" "24 * sum(avg_over_time((${serverPower})[1d:5m])) / 1000") ])
       ])

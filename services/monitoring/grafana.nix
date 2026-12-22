@@ -133,9 +133,16 @@ let
     idrac-unhealthy = {
       title = "Server hardware problem";
       # 3 is ok; 4 and up are warnings to failures
-      expr = "max by (instance) (globalSystemStatus)";
+      expr = ''
+        max by (instance, part) (
+          label_replace(
+            {__name__=~"systemState.*StatusCombined|globalStorageStatus"},
+            "part", "$1", "__name__", "(?:systemState|global)(.*?)(?:Device)?Status(?:Combined)?"
+          )
+        )
+      '';
       above = 3;
-      summary = "{{ $labels.instance }} reports a hardware problem";
+      summary = "{{ $labels.instance }} reports a problem: {{ $labels.part }}";
     };
     disk-full = {
       title = "Disk nearly full";
