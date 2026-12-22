@@ -6,6 +6,7 @@
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
     ./disk-config.nix
+    ./backup.nix
     ../../modules/base.nix
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
