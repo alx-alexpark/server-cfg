@@ -41,7 +41,11 @@ in
     address = [ "10.67.20.120/24" ];
     networkConfig = {
       Gateway = "10.67.20.1";
-      DNS = "10.67.20.1";
+      # Not the router: Proxmox's firewall blocks this VM from every local address
+      DNS = [
+        "1.1.1.1"
+        "9.9.9.9"
+      ];
     };
   };
 
