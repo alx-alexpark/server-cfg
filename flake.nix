@@ -31,7 +31,8 @@
       # Host names: <Among Us word><number>, e.g. sussy2, mogus3, imposter4, crewmate5.
       # The number is one counter across every machine, in or out of this repo: a new
       # host takes the next one and numbers are never reused. Each word is used once.
-      # Machines that aren't servers (usb-boot) are named for what they are instead.
+      # Machines that aren't servers (usb-boot) and the ts-router VMs are named for
+      # what they are instead.
 
       # Use this for all other targets
       # nixos-anywhere --flake .#generic --generate-hardware-config nixos-generate-config ./hardware-configuration.nix <hostname>
@@ -61,6 +62,24 @@
           disko.nixosModules.disko
           revision
           ./hosts/crewmate5
+        ];
+      };
+
+      nixosConfigurations.ts-router-1 = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          revision
+          ./hosts/ts-router-1
+        ];
+      };
+
+      nixosConfigurations.ts-router-2 = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          revision
+          ./hosts/ts-router-2
         ];
       };
 
