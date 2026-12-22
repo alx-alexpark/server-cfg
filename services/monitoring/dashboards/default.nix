@@ -34,7 +34,8 @@ let
       node_filesystem_avail_bytes{${realDisks}${extra}} / node_filesystem_size_bytes{${realDisks}${extra}}
     )
   '';
-  allUp = "max by (instance, job) (up)";
+  allUp = ''max by (instance, job) (up{job!="service"})'';
+  services = ''max by (instance) (probe_success{job="service"})'';
 
   # Every node reports the whole cluster, so each series is there once per node
   guests = ''max by (id, name) (pve_guest_info{template="0"})'';
@@ -63,6 +64,13 @@ let
     # tenths of a degree
     (query "{{temperatureProbeLocationName}}" (named "temperatureProbe" "temperatureProbeReading / 10"))
   ];
+  serverAir = probe: ''
+    max(
+      temperatureProbeReading
+        * on (instance, temperatureProbechassisIndex, temperatureProbeIndex)
+          group_left () temperatureProbeLocationName{temperatureProbeLocationName=~".*${probe}.*"}
+    ) / 10
+  '';
   serverPower = ''
     amperageProbeReading * on (instance, amperageProbechassisIndex, amperageProbeIndex)
       group_left () amperageProbeLocationName{amperageProbeLocationName=~".*Pwr Consumption"}
@@ -97,6 +105,22 @@ let
     title = "Overview";
     description = "Everything at a glance";
     rows = [
+      (row 4 [
+        (more "Which ones" "collection" (number { } "Services up" "none" [ (query "" "sum(${services})") ]))
+        (more "Which ones" "collection" (number (p.limits 1 1) "Services down" "none" [
+          (query "" "count(${services} == 0) or 0 * count(${services})")
+        ]))
+        (more "Server hardware" "hardware" (number (p.limits 30 35) "Air into the server" "celsius" [
+          (query "" (serverAir "Inlet"))
+        ]))
+        (more "Server hardware" "hardware" (number (p.limits 50 60) "Air out of the server" "celsius" [
+          (query "" (serverAir "Exhaust"))
+        ]))
+        # Its only sensor besides the chips'
+        (more "Switch" "switch" (number (p.limits 65 75) "Inside the switch" "celsius" [
+          (query "" "max(omniswitch_board_celsius)")
+        ]))
+      ])
       (row 6 [
         (wide 8 {
           type = "alertlist";
@@ -522,8 +546,12 @@ let
   collection = p.dashboard {
     uid = "collection";
     title = "Monitoring";
-    description = "Whether the monitoring itself works";
+    description = "Which services answer, and whether the monitoring itself works";
     rows = [
+      (row 6 [ (upOrDown "Services" [ (query "{{instance}}" services) ]) ])
+      (row 7 [
+        (graph "Time for a service to answer" "s" [ (query "{{instance}}" ''max by (instance) (probe_duration_seconds{job="service"})'') ])
+      ])
       (row 9 [ (upOrDown "Everything collected" [ (query "{{instance}} ({{job}})" allUp) ]) ])
       (row 9 [
         (graph "Time to collect" "s" [ (query "{{instance}} ({{job}})" "max by (instance, job) (scrape_duration_seconds)") ])

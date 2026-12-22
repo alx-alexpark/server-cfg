@@ -98,6 +98,23 @@ let
       }
     );
 
+  # Up means it gives a page, a redirect or a login prompt. Redirects aren't followed,
+  # or everything would look down along with Authentik.
+  blackboxConfig = pkgs.writeText "blackbox.yml" (
+    builtins.toJSON {
+      modules.site = {
+        prober = "http";
+        timeout = "10s";
+        http = {
+          preferred_ip_protocol = "ip4";
+          follow_redirects = false;
+          fail_if_not_ssl = true;
+          valid_status_codes = [ 200 204 301 302 303 307 308 401 403 ];
+        };
+      };
+    }
+  );
+
   # The variables are filled in from snmpEnv when it starts
   snmpConfig = pkgs.writeText "snmp-home.yml" (
     builtins.toJSON {
@@ -160,6 +177,16 @@ in
           scrape_timeout = "30s";
         }
       )
+      (
+        through exporters.blackbox.port targets.services
+        // {
+          job_name = "service";
+          metrics_path = "/probe";
+          params.module = [ "site" ];
+          scrape_interval = "60s";
+          scrape_timeout = "15s";
+        }
+      )
     ]
     ++ snmp "switch" [ "system" "if_mib" "omniswitch" ] targets.switches
     ++ snmp "idrac" [ "idrac" ] targets.idracs;
@@ -168,6 +195,11 @@ in
       enable = true;
       listenAddress = "127.0.0.1";
       configFile = pveFile;
+    };
+    exporters.blackbox = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      configFile = blackboxConfig;
     };
     exporters.snmp = {
       enable = true;
@@ -189,6 +221,7 @@ in
     ${toString exporters.node.port} = [ "prometheus" ];
     ${toString exporters.pve.port} = [ "prometheus" ];
     ${toString exporters.snmp.port} = [ "prometheus" ];
+    ${toString exporters.blackbox.port} = [ "prometheus" ];
   };
 
   systemd.services = {
@@ -245,6 +278,22 @@ in
         IPAddressDeny = "any";
         IPAddressAllow = [ "localhost" ] ++ lib.attrValues targets.proxmox;
       };
+    };
+    # The internet, but of the home network only SFTPGo, which has no public address
+    prometheus-blackbox-exporter.serviceConfig = {
+      ProtectProc = "invisible";
+      IPAddressDeny = [
+        "10.0.0.0/8"
+        "100.64.0.0/10"
+        "172.16.0.0/12"
+        "192.168.0.0/16"
+        "link-local"
+        "fc00::/7"
+      ];
+      IPAddressAllow = [
+        "localhost"
+        targets.home.sftpgo
+      ];
     };
     prometheus-snmp-exporter = {
       unitConfig.ConditionPathExists = snmpEnv;

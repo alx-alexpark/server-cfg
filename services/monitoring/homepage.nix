@@ -9,6 +9,7 @@
 let
   domain = "dash.parkalex.dev";
   relay = import ../../modules/relay/link.nix;
+  targets = import ../../modules/metrics/targets.nix;
   port = config.services.homepage-dashboard.listenPort;
   prometheus = "http://127.0.0.1:${toString config.services.prometheus.port}";
 
@@ -17,6 +18,8 @@ let
   cookieSecret = "/var/lib/secrets/dash-cookie-secret";
 
   link = name: icon: href: description: { ${name} = { inherit icon href description; }; };
+  # Its address is in modules/metrics/targets.nix, where it's also checked
+  service = name: icon: link name icon targets.services.${name};
   graphs = name: icon: uid: link name icon "https://grafana.parkalex.dev/d/${uid}";
   bookmark = name: abbr: href: { ${name} = [ { inherit abbr href; } ]; };
   # Up to four numbers on a tile, each from a Prometheus query
@@ -50,7 +53,7 @@ in
         {
           Status = {
             style = "row";
-            columns = 3;
+            columns = 2;
           };
         }
         {
@@ -88,6 +91,18 @@ in
     services = [
       {
         Status = [
+          {
+            Services = {
+              icon = "mdi-web";
+              href = "https://grafana.parkalex.dev/d/collection";
+              widget = numbers [
+                (metric "Up" ''sum(probe_success{job="service"})'' (whole ""))
+                (metric "Down" ''count(probe_success{job="service"} == 0) or vector(0)'' (whole ""))
+                (metric "Server air" ''max(temperatureProbeReading * on (instance, temperatureProbeIndex) group_left () temperatureProbeLocationName{temperatureProbeLocationName=~".*Inlet.*"}) / 10'' (whole " °C"))
+                (metric "Switch" "max(omniswitch_board_celsius)" (whole " °C"))
+              ];
+            };
+          }
           {
             Servers = {
               icon = "prometheus.png";
@@ -130,20 +145,20 @@ in
           (graphs "Proxmox" "mdi-cube-outline" "proxmox" "Nodes, VMs and storage")
           (graphs "Switch" "mdi-switch" "switch" "Ports, traffic and PoE")
           (graphs "Server hardware" "mdi-thermometer" "hardware" "iDRAC: heat, fans and power")
-          (graphs "Monitoring" "mdi-heart-pulse" "collection" "Whether this all works")
+          (graphs "Monitoring" "mdi-heart-pulse" "collection" "Services, and whether this all works")
         ];
       }
       {
         Services = [
-          (link "Grafana" "grafana.png" "https://grafana.parkalex.dev" "Graphs and alerts")
-          (link "Authentik" "authentik.png" "https://auth.parkalex.dev" "Accounts")
-          (link "Nextcloud" "nextcloud.png" "https://fs.parkalex.dev" "Files")
-          (link "Forgejo" "forgejo.png" "https://git.parkalex.dev" "Git")
-          (link "Wiki" "bookstack.png" "https://wiki.parkalex.dev" "BookStack")
-          (link "Search" "searxng.png" "https://search.sus.cx" "SearXNG")
-          (link "Sussy Map" "mdi-map" "https://map.sus.cx" "Map")
-          (link "SimpleLogin" "simplelogin.png" "https://m.sus.cx" "Email aliases")
-          (link "SFTPGo" "sftpgo.png" "https://bighdd.sus.cx" "Files at home (home or Tailscale only)")
+          (service "Grafana" "grafana.png" "Graphs and alerts")
+          (service "Authentik" "authentik.png" "Accounts")
+          (service "Nextcloud" "nextcloud.png" "Files")
+          (service "Forgejo" "forgejo.png" "Git")
+          (service "Wiki" "bookstack.png" "BookStack")
+          (service "Search" "searxng.png" "SearXNG")
+          (service "Sussy Map" "mdi-map" "Map")
+          (service "SimpleLogin" "simplelogin.png" "Email aliases")
+          (service "SFTPGo" "sftpgo.png" "Files at home (home or Tailscale only)")
         ];
       }
       {

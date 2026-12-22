@@ -36,4 +36,18 @@
   idracs = {
     amogusserver-idrac = "10.67.10.20";
   };
+
+  # Sites to check are answering, the way anyone would open them. Homepage links to
+  # these too (services/monitoring/homepage.nix).
+  services = {
+    Grafana = "https://grafana.parkalex.dev";
+    Authentik = "https://auth.parkalex.dev";
+    Nextcloud = "https://fs.parkalex.dev";
+    Forgejo = "https://git.parkalex.dev";
+    Wiki = "https://wiki.parkalex.dev";
+    Search = "https://search.sus.cx";
+    "Sussy Map" = "https://map.sus.cx";
+    SimpleLogin = "https://m.sus.cx";
+    SFTPGo = "https://bighdd.sus.cx"; # only at home
+  };
 }
