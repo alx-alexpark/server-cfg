@@ -41,6 +41,13 @@
     };
   };
 
+  # The home network and tailnet come straight here for the web ports, not through
+  # relay0 (modules/ts-router/dns.nix). ens18 is the NIC name Proxmox's default slot gives.
+  networking.firewall.interfaces.ens18.allowedTCPPorts = [
+    80
+    443
+  ];
+
   # Boots with either SeaBIOS or OVMF
   boot.loader.grub = {
     efiSupport = true;

@@ -1,5 +1,6 @@
 # The home end: takes what modules/relay/server.nix forwards, and sends outgoing
-# mail back out through it. Public ports are only open on the tunnel.
+# mail back out through it. Public ports are only open on the tunnel, unless the host
+# opens them elsewhere too.
 {
   config,
   lib,

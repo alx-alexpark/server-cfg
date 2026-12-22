@@ -29,9 +29,16 @@ let
   };
 
   # Public names to send to a local address instead: full name = local IP
-  overrides = {
-    # "app.example.com" = "10.67.20.110";
-  };
+  overrides = lib.genAttrs [
+    # external0's sites, straight to it over the subnet route instead of through
+    # relay0. Not m.sus.cx: SimpleLogin is on amogus6.
+    "auth.parkalex.dev"
+    "fs.parkalex.dev"
+    "git.parkalex.dev"
+    "wiki.parkalex.dev"
+    "map.sus.cx"
+    "search.sus.cx"
+  ] (_: "10.67.20.100");
 in
 {
   services.coredns = {
