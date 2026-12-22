@@ -1,0 +1,68 @@
+# Split-horizon DNS: any name, internal or public, can be given a local address
+# here. Everything else is looked up in public DNS as usual.
+#
+# An overridden name answers only with the address below: its public A, AAAA and
+# HTTPS records are hidden, so clients can't slip past it over IPv6. Subdomains
+# aren't covered, so _acme-challenge records still come from public DNS.
+#
+# Who asks:
+# - Tailscale: admin console → DNS → both routers' Tailscale IPs as global
+#   nameservers, with the override DNS servers toggle on
+# - Home VLANs, optionally: OpenWrt's dnsmasq can forward to both routers. It drops private
+#   addresses in answers unless the domain is in rebind_domain.
+#
+# This answers anyone who can reach it, so never forward port 53 to it from the
+# internet.
+{ lib, ... }:
+let
+  # From the homelab VLAN plan. Proxmox nodes are on MGMT: that's where their
+  # web UI and SSH belong.
+  internal = lib.mapAttrs' (name: ip: lib.nameValuePair "${name}.pve.sus.cx" ip) {
+    gw = "10.67.10.1";
+    sw1 = "10.67.10.2";
+    ap1 = "10.67.10.3";
+    amogusserver = "10.67.10.11";
+    sussy2 = "10.67.10.12";
+    mogus3 = "10.67.10.13";
+    ts-router-1 = "10.67.20.111";
+    ts-router-2 = "10.67.20.112";
+  };
+
+  # Public names to send to a local address instead: full name = local IP
+  overrides = {
+    # "app.example.com" = "10.67.20.110";
+  };
+in
+{
+  services.coredns = {
+    enable = true;
+    config = ''
+      . {
+        errors
+        hosts {
+          ${lib.concatStringsSep "\n    " (lib.mapAttrsToList (name: ip: "${ip} ${name}") (internal // overrides))}
+          ttl 300
+          fallthrough
+        }
+        # Not OpenWrt, which forwards here and would make a loop
+        forward . 1.1.1.1 9.9.9.9
+        cache 300
+      }
+    '';
+  };
+
+  networking.firewall = {
+    allowedTCPPorts = [ 53 ];
+    allowedUDPPorts = [ 53 ];
+  };
+
+  # systemd-resolved (on by default with networkd) would hold port 53 on
+  # localhost and stop CoreDNS from starting, so the router's own resolver is a
+  # plain file that goes straight to public DNS.
+  services.resolved.enable = false;
+  networking.resolvconf.enable = false;
+  environment.etc."resolv.conf".text = ''
+    nameserver 1.1.1.1
+    nameserver 9.9.9.9
+  '';
+}

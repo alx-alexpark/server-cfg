@@ -5,12 +5,13 @@
 #
 # After the first deploy, on each: `tailscale up` as root, then in the admin
 # console approve its routes and turn off key expiry. OpenWrt also has to let
-# both addresses reach MGMT, HOME and IOT.
+# both addresses reach MGMT, HOME and IOT. DNS setup is in dns.nix.
 { lib, modulesPath, ... }:
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
     ./disk-config.nix
+    ./dns.nix
     ../base.nix
     ../auto-upgrade.nix
     ../tailscale.nix
@@ -34,10 +35,7 @@
   networking.useNetworkd = true;
   systemd.network.networks."10-servers" = {
     matchConfig.Name = "en*";
-    networkConfig = {
-      Gateway = "10.67.20.1";
-      DNS = "10.67.20.1";
-    };
+    networkConfig.Gateway = "10.67.20.1";
   };
 
   # disko adds every disk with an EF02 partition to grub.devices, so this boots
