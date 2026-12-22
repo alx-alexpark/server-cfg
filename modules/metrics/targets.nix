@@ -27,6 +27,14 @@
     mogus3 = "10.67.10.13";
   };
 
+  # Real machines rather than VMs, for counting servers on Homepage
+  physical = [
+    "amogusserver"
+    "sussy2"
+    "mogus3"
+    "crewmate5"
+  ];
+
   # Alcatel-Lucent OmniSwitches (./omniswitch.nix)
   switches = {
     sw1 = "10.67.10.2";

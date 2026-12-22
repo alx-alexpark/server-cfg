@@ -20,6 +20,7 @@ let
   link = name: icon: href: description: { ${name} = { inherit icon href description; }; };
   # Its address is in modules/metrics/targets.nix, where it's also checked
   service = name: icon: link name icon targets.services.${name};
+  servers = ''up{job="node", instance=~"${lib.concatStringsSep "|" targets.physical}"}'';
   graphs = name: icon: uid: link name icon "https://grafana.parkalex.dev/d/${uid}";
   bookmark = name: abbr: href: { ${name} = [ { inherit abbr href; } ]; };
   # Up to four numbers on a tile, each from a Prometheus query
@@ -108,8 +109,8 @@ in
               icon = "prometheus.png";
               href = "https://grafana.parkalex.dev/d/overview";
               widget = numbers [
-                (metric "Up" ''sum(up{job="node"})'' (whole ""))
-                (metric "Down" ''count(up{job="node"} == 0) or vector(0)'' (whole ""))
+                (metric "Up" "sum(${servers})" (whole ""))
+                (metric "Down" "count(${servers} == 0) or vector(0)" (whole ""))
                 (metric "Hottest" "max(node_hwmon_temp_celsius)" (whole " °C"))
               ];
             };
