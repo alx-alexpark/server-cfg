@@ -141,7 +141,8 @@ let
   '';
 
   # The dashboard's (services/monitoring), the same way: one secret each for
-  # Homepage's oauth2-proxy and for Grafana, and copies for blueprints/monitoring.yaml
+  # Homepage's oauth2-proxy and for Grafana, and copies for blueprints/monitoring.yaml.
+  # Frigate's (blueprints/frigate.yaml) too, to copy to its server by hand (services/frigate)
   generateMonitoringOidcSecret =
     name:
     pkgs.writeShellScript "${name}-oidc-secret" ''
@@ -369,6 +370,16 @@ in
       };
     };
 
+    frigate-oidc-secret = {
+      description = "Generate Frigate's OIDC client secret for Authentik";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = generateMonitoringOidcSecret "frigate";
+      };
+    };
+
     authentik-pod = {
       description = "Podman pod for Authentik";
       wantedBy = [ "multi-user.target" ];
@@ -383,6 +394,7 @@ in
         "sftpgo-oidc-secret.service"
         "dash-oidc-secret.service"
         "grafana-oidc-secret.service"
+        "frigate-oidc-secret.service"
       ];
       after = [
         "network-online.target"
@@ -394,6 +406,7 @@ in
         "sftpgo-oidc-secret.service"
         "dash-oidc-secret.service"
         "grafana-oidc-secret.service"
+        "frigate-oidc-secret.service"
       ];
       environment.HOME = home;
       unitConfig.RequiresMountsFor = "/run/user/${toString uid}/containers";
@@ -466,6 +479,7 @@ in
           "${secretsDir}/sftpgo-oidc.env"
           "${secretsDir}/dash-oidc.env"
           "${secretsDir}/grafana-oidc.env"
+          "${secretsDir}/frigate-oidc.env"
         ];
         # our blueprints, read-only; the worker applies them when they change
         volumes = worker.volumes ++ [
@@ -476,6 +490,7 @@ in
           "${./blueprints/wiki.yaml}:/blueprints/sussynet/wiki.yaml:ro"
           "${./blueprints/sftpgo.yaml}:/blueprints/sussynet/sftpgo.yaml:ro"
           "${./blueprints/monitoring.yaml}:/blueprints/sussynet/monitoring.yaml:ro"
+          "${./blueprints/frigate.yaml}:/blueprints/sussynet/frigate.yaml:ro"
         ];
       };
   };

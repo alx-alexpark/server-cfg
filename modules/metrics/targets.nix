@@ -9,6 +9,7 @@
     ts-router-1 = "10.67.10.111";
     ts-router-2 = "10.67.10.112";
     sftpgo = "10.67.20.101";
+    internal0 = "10.67.20.102";
   };
 
   # NixOS hosts elsewhere, with ./node.nix: their Tailscale IPv4 addresses, from

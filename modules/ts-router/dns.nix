@@ -45,6 +45,8 @@ let
   // {
     # SFTPGo, which has no public address
     "bighdd.sus.cx" = "10.67.20.101";
+    # Frigate, on internal0, the same
+    "frigate.sus.cx" = "10.67.20.102";
   };
 in
 {

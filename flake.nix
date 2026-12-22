@@ -31,7 +31,7 @@
       # Host names: <Among Us word><number>, e.g. sussy2, mogus3, imposter4, crewmate5.
       # The number is one counter across every machine, in or out of this repo: a new
       # host takes the next one and numbers are never reused. Each word is used once.
-      # Machines that aren't servers (usb-boot), VMs at home (ts-router-1, external0, sftpgo, metrics)
+      # Machines that aren't servers (usb-boot), VMs at home (ts-router-1, external0, internal0, sftpgo, metrics)
       # and the relay in front of them (relay0) are named for what they are instead.
 
       # Use this for all other targets
@@ -99,6 +99,15 @@
           disko.nixosModules.disko
           revision
           ./hosts/sftpgo
+        ];
+      };
+
+      nixosConfigurations.internal0 = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          revision
+          ./hosts/internal0
         ];
       };
 
