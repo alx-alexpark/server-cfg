@@ -24,8 +24,8 @@ let
     amogusserver = "10.67.10.11";
     sussy2 = "10.67.10.12";
     mogus3 = "10.67.10.13";
-    ts-router-1 = "10.67.20.111";
-    ts-router-2 = "10.67.20.112";
+    ts-router-1 = "10.67.10.111";
+    ts-router-2 = "10.67.10.112";
   };
 
   # Public names to send to a local address instead: full name = local IP
