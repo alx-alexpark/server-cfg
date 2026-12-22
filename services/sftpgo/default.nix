@@ -97,6 +97,8 @@ let
   };
 in
 {
+  imports = [ ./backup.nix ];
+
   # The web UI's theme isn't free software, so nixpkgs marks all of SFTPGo unfree
   nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "sftpgo";
 
