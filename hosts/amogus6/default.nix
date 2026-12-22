@@ -10,15 +10,9 @@
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
     ../../services/alerts
-    ../../services/forgejo
-    ../../services/github-mirror
-    ../../services/searxng
-    ../../services/nextcloud
-    ../../services/nextcloud/storagebox.nix
+    # Only mail is left here; everything else moved to external0 on 2026-12-22. Don't
+    # bring Nextcloud back here while external0 runs it: they share the Storage Box.
     ../../services/simplelogin
-    ../../services/authentik
-    ../../services/sussy-map
-    ../../services/bookstack
   ];
 
   boot.loader.grub = {

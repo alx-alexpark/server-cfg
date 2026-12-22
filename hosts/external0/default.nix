@@ -1,12 +1,7 @@
 # Proxmox VM 100 on the SERVERS VLAN: every service reachable from the internet,
-# through relay0 (modules/relay). Replaces amogus6.
-{ lib, modulesPath, ... }:
-let
-  # The services start only once amogus6's data is here: started empty, they
-  # would make new databases and secrets. Set to true for the cutover, after the
-  # copy, with everything on amogus6 stopped.
-  migrated = false;
-in
+# through relay0 (modules/relay). Took over from amogus6 on 2026-12-22, except for
+# SimpleLogin: its mail stays there until relay0's address is trusted for mail.
+{ modulesPath, ... }:
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
@@ -17,14 +12,11 @@ in
     ../../modules/caddy.nix
     ../../modules/relay/client.nix
     ../../services/alerts
-  ]
-  ++ lib.optionals migrated [
     ../../services/forgejo
     ../../services/github-mirror
     ../../services/searxng
     ../../services/nextcloud
     ../../services/nextcloud/storagebox.nix
-    ../../services/simplelogin
     ../../services/authentik
     ../../services/sussy-map
     ../../services/bookstack

@@ -16,6 +16,6 @@
 
   home = {
     address = "10.100.0.2";
-    publicKey = null;
+    publicKey = "0QKt8GbhRpUxjHUubzR5uqFat4Bx1gARKiGYW/U8xzM=";
   };
 }
