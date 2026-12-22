@@ -64,11 +64,11 @@ let
     # tenths of a degree
     (query "{{temperatureProbeLocationName}}" (named "temperatureProbe" "temperatureProbeReading / 10"))
   ];
-  serverAir = probe: ''
+  serverAir = ''
     max(
       temperatureProbeReading
         * on (instance, temperatureProbechassisIndex, temperatureProbeIndex)
-          group_left () temperatureProbeLocationName{temperatureProbeLocationName=~".*${probe}.*"}
+          group_left () temperatureProbeLocationName{temperatureProbeLocationName=~".*Inlet.*"}
     ) / 10
   '';
   serverPower = ''
@@ -111,10 +111,7 @@ let
           (query "" "count(${services} == 0) or 0 * count(${services})")
         ]))
         (more "Server hardware" "hardware" (number (p.limits 30 35) "Air into the server" "celsius" [
-          (query "" (serverAir "Inlet"))
-        ]))
-        (more "Server hardware" "hardware" (number (p.limits 50 60) "Air out of the server" "celsius" [
-          (query "" (serverAir "Exhaust"))
+          (query "" serverAir)
         ]))
         # Its only sensor besides the chips'
         (more "Switch" "switch" (number (p.limits 65 75) "Inside the switch" "celsius" [

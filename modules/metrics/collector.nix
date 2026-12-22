@@ -214,6 +214,8 @@ in
   };
 
   networking.hosts.${link.address} = [ link.domain ];
+  # Only in the home DNS (modules/ts-router/dns.nix), which this host doesn't use
+  networking.hosts.${targets.home.sftpgo} = [ "bighdd.sus.cx" ];
 
   # Only Prometheus asks the exporters anything, and nothing asks Prometheus
   loopbackGuard.ports = {
