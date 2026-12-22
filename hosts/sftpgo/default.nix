@@ -10,6 +10,7 @@
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
     ../../modules/caddy.nix
+    ../../modules/acme-dns/client.nix
     ../../services/alerts
     ../../services/sftpgo
   ];

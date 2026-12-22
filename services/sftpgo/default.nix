@@ -1,5 +1,5 @@
 # SFTPGo: files over SFTP on port 2022 (22 is the server's own SSH) and in the
-# browser at https://10.67.20.101. Files are in /srv/sftpgo, one folder per user,
+# browser at https://bighdd.sus.cx. Files are in /srv/sftpgo, one folder per user,
 # which the host has to mount; accounts and host keys are in /var/lib/sftpgo.
 #
 # In the browser people sign in with Authentik: members of its "sftpgo" group get
@@ -15,13 +15,13 @@
 #   install -D -m 600 /dev/stdin /var/lib/secrets/sftpgo-oidc-secret
 # paste it, press Enter, then Ctrl-D, and `systemctl restart sftpgo`.
 #
-# Right after that, open https://10.67.20.101/web/admin and create the admin
+# Right after that, open https://bighdd.sus.cx/web/admin and create the admin
 # account: until then, whoever gets there first can. Give it your Authentik
 # username, so you can sign in to it with Authentik as well. Its password still
 # works when Authentik is down.
 #
-# The certificate comes from Caddy's own CA, so browsers warn until they trust
-# /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt.
+# The name only resolves through modules/ts-router/dns.nix, and its certificate
+# comes from modules/acme-dns, which has its own one-time setup.
 {
   config,
   lib,
@@ -33,7 +33,7 @@ let
   user = config.services.sftpgo.user;
   # Fixed, because the files outlive this VM: they're stored with this number
   uid = 2004;
-  address = "10.67.20.101";
+  domain = "bighdd.sus.cx";
   webPort = 8080;
 
   # Loaded at every start: makes the account at someone's first Authentik login.
@@ -98,7 +98,7 @@ in
             client_secret_file = "/run/credentials/sftpgo.service/oidc-secret";
             # the trailing slash is part of Authentik's issuer
             config_url = "https://auth.parkalex.dev/application/o/sftpgo/";
-            redirect_base_url = "https://${address}";
+            redirect_base_url = "https://${domain}";
             username_field = "preferred_username";
             scopes = [
               "openid"
@@ -139,12 +139,9 @@ in
 
   networking.firewall.allowedTCPPorts = [ 2022 ];
 
-  services.caddy.globalConfig = ''
-    skip_install_trust
-  '';
-  # Only by address: Authentik sends people back to exactly this one
-  services.caddy.virtualHosts.${address}.extraConfig = ''
-    tls internal
+  privateCerts = [ domain ];
+  services.caddy.virtualHosts.${domain}.extraConfig = ''
+    header ?Strict-Transport-Security "max-age=31536000"
     reverse_proxy 127.0.0.1:${toString webPort}
   '';
 }

@@ -38,7 +38,11 @@ let
     "wiki.parkalex.dev"
     "map.sus.cx"
     "search.sus.cx"
-  ] (_: "10.67.20.100");
+  ] (_: "10.67.20.100")
+  // {
+    # SFTPGo, which has no public address
+    "bighdd.sus.cx" = "10.67.20.101";
+  };
 in
 {
   services.coredns = {

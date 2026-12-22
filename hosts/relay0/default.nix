@@ -1,5 +1,7 @@
-# RackNerd VPS in front of external0 (modules/relay). It holds no data and no
-# certificates, so it can be replaced by changing DNS and modules/relay/link.nix.
+# RackNerd VPS in front of external0 (modules/relay), which also answers certificate
+# challenges for private hosts (modules/acme-dns). It holds no certificates, and no
+# data but acme-dns's logins, so it can be replaced by changing DNS, link.nix and
+# zone.nix in those, and adding each name to acme-dns again.
 { modulesPath, ... }:
 {
   imports = [
@@ -9,6 +11,7 @@
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
     ../../modules/relay/server.nix
+    ../../modules/acme-dns/server.nix
     ../../services/alerts
   ];
 

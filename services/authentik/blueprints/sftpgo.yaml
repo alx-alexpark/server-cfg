@@ -36,7 +36,7 @@ entries:
       access_token_validity: hours=8
       redirect_uris:
         - matching_mode: strict
-          url: https://10.67.20.101/web/oidc/redirect
+          url: https://bighdd.sus.cx/web/oidc/redirect
           redirect_uri_type: authorization
       # SFTPGo reads the username from the ID token
       include_claims_in_id_token: true
@@ -53,7 +53,7 @@ entries:
     attrs:
       name: SFTPGo
       provider: !KeyOf provider
-      meta_launch_url: https://10.67.20.101/web/client
+      meta_launch_url: https://bighdd.sus.cx/web/client
       meta_description: Files at home (home network or Tailscale only)
       policy_engine_mode: any
 
