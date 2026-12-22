@@ -22,6 +22,8 @@ in
   config = {
     services.prometheus.exporters.node = {
       enable = true;
+      # Which services have failed
+      enabledCollectors = [ "systemd" ];
       # The firewall decides who gets in, rather than the address, which may not
       # be up yet at boot
       listenAddress = if from == "localhost" then "127.0.0.1" else "0.0.0.0";
