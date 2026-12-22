@@ -3,8 +3,8 @@
 # the Proxmox node (sanoid) are quicker.
 #
 # The Storage Box only sees encrypted data. The password is generated here once.
-# Without it the backup can't be read, so keep a copy somewhere else:
-#   cat /var/lib/secrets/restic-password
+# Without it the backup can't be read, so there's a copy in 1Password (item
+# esotge6seftz6vzxabnvhra5fq). If it's ever generated again, update that too.
 #
 # The sub-account needs "External reachability" on in Hetzner's console, and
 # this host's key, which its password installs once:
