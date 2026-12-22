@@ -11,7 +11,7 @@
     address = "10.100.0.1";
     # relay0's public IPv4 address
     endpoint = "172.245.225.15";
-    publicKey = null;
+    publicKey = "Euk6yDlYxNj6OUaagDKFUFM+1EJZNS35iHCOPhi2DGs=";
   };
 
   home = {

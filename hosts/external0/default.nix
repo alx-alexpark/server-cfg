@@ -1,4 +1,4 @@
-# Proxmox VM 120 on the SERVERS VLAN: every service reachable from the internet,
+# Proxmox VM 100 on the SERVERS VLAN: every service reachable from the internet,
 # through relay0 (modules/relay). Replaces amogus6.
 { lib, modulesPath, ... }:
 let
@@ -38,7 +38,7 @@ in
   # does the VLAN tag
   systemd.network.networks."10-servers" = {
     matchConfig.Name = "en*";
-    address = [ "10.67.20.120/24" ];
+    address = [ "10.67.20.100/24" ];
     networkConfig = {
       Gateway = "10.67.20.1";
       # Not the router: Proxmox's firewall blocks this VM from every local address
