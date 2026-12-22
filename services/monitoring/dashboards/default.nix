@@ -87,7 +87,7 @@ let
       )
       (columnWith (colored 80 90) "Fullest disk" "percent" "max by (instance) (${diskUse ""})")
       (columnWith (colored 75 85) "Hottest" "celsius" "max by (instance) (node_hwmon_temp_celsius)")
-      (columnWith (colored 1 1) "Failed units" "none" ''max by (instance) (node_systemd_units{state="failed"})'')
+      (columnWith (colored 1 1) "Failed units" "none" ''sum by (instance) (node_systemd_unit_state{state="failed"})'')
       (column "Up for" "s" "max by (instance) (time() - node_boot_time_seconds)")
     ];
   };
@@ -208,7 +208,7 @@ let
           (query "" "100 - 100 * node_memory_MemAvailable_bytes{${only}} / node_memory_MemTotal_bytes{${only}}")
         ])
         (number (p.limits 75 85) "Hottest" "celsius" [ (query "" "max(node_hwmon_temp_celsius{${only}})") ])
-        (number (p.limits 1 1) "Failed units" "none" [ (query "" ''node_systemd_units{state="failed", ${only}}'') ])
+        (number (p.limits 1 1) "Failed units" "none" [ (query "" ''sum(node_systemd_unit_state{state="failed", ${only}})'') ])
       ])
       (row 8 [
         (graphWith {
@@ -361,10 +361,10 @@ let
     menus = [ (p.menu "guest" "VM" ''label_values(pve_guest_info{template="0"}, name)'') ];
     rows = [
       (row 4 [
-        (states {
+        (wide 8 (states {
           "0" = state "Stopped" "red";
           "1" = state "Running" "green";
-        } "Status" [ (query "$guest" (thisGuest "pve_up")) ])
+        } "Status" [ (query "$guest" (thisGuest "pve_up")) ]))
         (number { } "Up for" "s" [ (query "" (thisGuest "pve_uptime_seconds")) ])
         (number (p.limits 70 90) "CPU" "percent" [ (query "" "100 * ${thisGuest "pve_cpu_usage_ratio"}") ])
         (number { } "Cores" "none" [ (query "" (thisGuest "pve_cpu_usage_limit")) ])
@@ -398,7 +398,7 @@ let
     uid = "switch";
     title = "Switch";
     description = "Ports, PoE and hardware";
-    menus = [ (p.menuWithAll "port" "Port" "label_values(ifOperStatus{${ports}}, ifName)") ];
+    menus = [ (p.menuWithAll "port" "Port" "1/1/.*" "label_values(ifOperStatus{${ports}}, ifName)") ];
     rows = [
       (row 4 [
         (number { } "Ports up" "none" [ (query "" "count(ifOperStatus{${ports}} == 1)") ])
@@ -414,6 +414,8 @@ let
           (query "{{ifName}} out" "-8 * rate(ifHCOutOctets{${chosen}}[$__rate_interval]) < 0")
         ])
         (graph "Errors and drops" "pps" [
+          (query "All errors" "sum(rate(ifInErrors{${chosen}}[$__rate_interval]) + rate(ifOutErrors{${chosen}}[$__rate_interval]))")
+          (query "All drops" "sum(rate(ifInDiscards{${chosen}}[$__rate_interval]) + rate(ifOutDiscards{${chosen}}[$__rate_interval]))")
           (query "{{ifName}} errors in" "rate(ifInErrors{${chosen}}[$__rate_interval]) > 0")
           (query "{{ifName}} errors out" "rate(ifOutErrors{${chosen}}[$__rate_interval]) > 0")
           (query "{{ifName}} dropped in" "rate(ifInDiscards{${chosen}}[$__rate_interval]) > 0")

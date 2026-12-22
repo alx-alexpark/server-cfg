@@ -94,6 +94,8 @@ rec {
   number =
     extra: title: unit: queries:
     panel "stat" title unit queries (merge [
+      # Otherwise Grafana turns anything above 80 red
+      (steps [ (step "text" null) ])
       {
         options = {
           graphMode = "none";
@@ -111,8 +113,9 @@ rec {
         color.mode = "thresholds";
         thresholds = {
           mode = "absolute";
-          steps = [ (step "text" null) ];
+          steps = [ (step "transparent" null) ];
         };
+        noValue = "None";
         mappings = [
           {
             type = "value";
@@ -236,11 +239,11 @@ rec {
                 id = "unit";
                 value = c.unit;
               }
-              {
-                id = "decimals";
-                value = 1;
-              }
             ]
+            ++ lib.optional (c.unit != "none") {
+              id = "decimals";
+              value = 1;
+            }
             ++ c.extra;
           }) columns
           ++ lib.optional (link != null) {
@@ -300,10 +303,10 @@ rec {
     includeAll = false;
     multi = false;
   };
-  menuWithAll = name: label: values: menu name label values // {
+  menuWithAll = name: label: all: values: menu name label values // {
     includeAll = true;
     multi = true;
-    allValue = ".*";
+    allValue = all;
     current = {
       text = [ "All" ];
       value = [ "$__all" ];
