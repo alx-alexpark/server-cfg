@@ -123,6 +123,23 @@ let
     chmod 400 ${secretsDir}/wiki-oidc.env
   '';
 
+  # SFTPGo's OIDC client secret, the same way, except that SFTPGo is on another
+  # machine: copy sftpgoOidcSecret there by hand (services/sftpgo)
+  sftpgoOidcSecret = "/var/lib/secrets/sftpgo-oidc-secret";
+  generateSftpgoOidcSecret = pkgs.writeShellScript "sftpgo-oidc-secret" ''
+    set -eu
+    umask 077
+    install -d -m 700 "$(dirname ${sftpgoOidcSecret})"
+    if [ ! -s ${sftpgoOidcSecret} ]; then
+      ${pkgs.openssl}/bin/openssl rand -hex 48 > ${sftpgoOidcSecret}
+    fi
+    install -d -m 700 -o ${user} -g ${user} ${secretsDir}
+    printf 'SFTPGO_OIDC_CLIENT_SECRET=%s\n' "$(cat ${sftpgoOidcSecret})" \
+      > ${secretsDir}/sftpgo-oidc.env
+    chown ${user}:${user} ${secretsDir}/sftpgo-oidc.env
+    chmod 400 ${secretsDir}/sftpgo-oidc.env
+  '';
+
   common = {
     podman.user = user;
     # picks up Postgres patch releases on restart; Authentik itself is pinned
@@ -302,6 +319,16 @@ in
       };
     };
 
+    sftpgo-oidc-secret = {
+      description = "Generate SFTPGo's OIDC client secret for Authentik";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = generateSftpgoOidcSecret;
+      };
+    };
+
     authentik-pod = {
       description = "Podman pod for Authentik";
       wantedBy = [ "multi-user.target" ];
@@ -313,6 +340,7 @@ in
         "simplelogin-oidc-secret.service"
         "nextcloud-oidc-secret.service"
         "wiki-oidc-secret.service"
+        "sftpgo-oidc-secret.service"
       ];
       after = [
         "network-online.target"
@@ -321,6 +349,7 @@ in
         "simplelogin-oidc-secret.service"
         "nextcloud-oidc-secret.service"
         "wiki-oidc-secret.service"
+        "sftpgo-oidc-secret.service"
       ];
       environment.HOME = home;
       unitConfig.RequiresMountsFor = "/run/user/${toString uid}/containers";
@@ -385,13 +414,12 @@ in
       in
       worker
       // {
-        # SIMPLELOGIN_OIDC_CLIENT_SECRET, NEXTCLOUD_OIDC_CLIENT_SECRET and
-        # WIKI_OIDC_CLIENT_SECRET, for blueprints/simplelogin.yaml,
-        # blueprints/nextcloud.yaml and blueprints/wiki.yaml
+        # each app's *_OIDC_CLIENT_SECRET, for its file in blueprints/
         environmentFiles = worker.environmentFiles ++ [
           "${secretsDir}/simplelogin-oidc.env"
           "${secretsDir}/nextcloud-oidc.env"
           "${secretsDir}/wiki-oidc.env"
+          "${secretsDir}/sftpgo-oidc.env"
         ];
         # our blueprints, read-only; the worker applies them when they change
         volumes = worker.volumes ++ [
@@ -400,6 +428,7 @@ in
           "${./blueprints/simplelogin.yaml}:/blueprints/sussynet/simplelogin.yaml:ro"
           "${./blueprints/nextcloud.yaml}:/blueprints/sussynet/nextcloud.yaml:ro"
           "${./blueprints/wiki.yaml}:/blueprints/sussynet/wiki.yaml:ro"
+          "${./blueprints/sftpgo.yaml}:/blueprints/sussynet/sftpgo.yaml:ro"
         ];
       };
   };

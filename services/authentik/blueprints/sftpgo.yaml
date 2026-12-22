@@ -1,0 +1,65 @@
+# SFTPGo's (services/sftpgo) "Sign in with OpenID": an OIDC provider and
+# application that only members of the "sftpgo" group can use. Add people in the
+# admin interface (Directory > Groups). Their first login creates their SFTPGo
+# account, named after their Authentik username.
+#
+# There is no admin group: SFTPGo admins are the ones made in SFTPGo itself, and
+# signing in as one takes an Authentik account with the same username.
+#
+# The client secret is generated on the server (services/authentik/default.nix,
+# sftpgo-oidc-secret) and reaches this file through the worker's environment, so
+# it never appears in the repo.
+version: 1
+metadata:
+  name: SussyNet SFTPGo
+entries:
+  - model: authentik_core.group
+    id: group
+    identifiers:
+      name: sftpgo
+    attrs:
+      is_superuser: false
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider
+    identifiers:
+      name: SFTPGo
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      client_id: sftpgo
+      client_secret: !Env SFTPGO_OIDC_CLIENT_SECRET
+      grant_types:
+        - authorization_code
+      # SFTPGo signs people out when this runs out
+      access_token_validity: hours=8
+      redirect_uris:
+        - matching_mode: strict
+          url: https://10.67.20.101/web/oidc/redirect
+          redirect_uri_type: authorization
+      # SFTPGo reads the username from the ID token
+      include_claims_in_id_token: true
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+
+  - model: authentik_core.application
+    id: application
+    identifiers:
+      slug: sftpgo
+    attrs:
+      name: SFTPGo
+      provider: !KeyOf provider
+      meta_launch_url: https://10.67.20.101/web/client
+      meta_description: Files at home (home network or Tailscale only)
+      policy_engine_mode: any
+
+  # Without a binding every user could use it; with this, only the group
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf application
+      group: !KeyOf group
+      order: 0

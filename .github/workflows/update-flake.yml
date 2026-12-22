@@ -46,6 +46,7 @@ jobs:
             .#nixosConfigurations.ts-router-1.config.system.build.toplevel \
             .#nixosConfigurations.ts-router-2.config.system.build.toplevel \
             .#nixosConfigurations.external0.config.system.build.toplevel \
+            .#nixosConfigurations.sftpgo.config.system.build.toplevel \
             .#nixosConfigurations.relay0.config.system.build.toplevel \
             .#nixosConfigurations.usb-boot.config.system.build.toplevel
 
