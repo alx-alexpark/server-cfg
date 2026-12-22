@@ -14,8 +14,8 @@
   # NixOS hosts elsewhere, with ./node.nix: their Tailscale IPv4 addresses, from
   # `tailscale ip -4`. Skipped while null.
   tailnet = {
-    crewmate5 = null;
-    imposter4 = null;
+    crewmate5 = "100.99.221.118";
+    imposter4 = "100.86.126.32";
   };
 
   # Proxmox nodes: VMs and storage from the API, and temperatures from
