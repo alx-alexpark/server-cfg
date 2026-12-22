@@ -18,11 +18,9 @@
 #        token_name: collector
 #        token_value: ...
 #        verify_ssl: true
-#    and every node's own certificate, /etc/pve/local/pve-ssl.pem, one after the
-#    other in /var/lib/secrets/pve-certs.pem. (Not Proxmox's CA: Python refuses it
-#    for lacking a key usage extension.) Proxmox renews them about every two
-#    years; copy them again when Slack says the nodes stopped answering.
 #    Then: systemctl start prometheus-pve-exporter
+#    It asks each node by the name on its Let's Encrypt certificate,
+#    <node>.pve.sus.cx, so a new node needs that name and an ACME certificate.
 #    Temperatures: on each node, let only this VM reach node_exporter, then install it:
 #      mkdir -p /etc/systemd/system/prometheus-node-exporter.service.d
 #      printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost 10.67.10.113\n' \
@@ -49,7 +47,6 @@ let
   exporters = config.services.prometheus.exporters;
 
   pveFile = "/var/lib/secrets/pve.yml";
-  pveCerts = "/var/lib/secrets/pve-certs.pem";
   snmpEnv = "/var/lib/secrets/snmp.env";
   pushDir = "/var/lib/metrics-push";
   credentials = "/run/credentials/prometheus.service";
@@ -155,7 +152,7 @@ in
         ];
       }
       (
-        through exporters.pve.port targets.proxmox
+        through exporters.pve.port (lib.mapAttrs (node: _: "${node}.pve.sus.cx") targets.proxmox)
         // {
           job_name = "proxmox";
           metrics_path = "/pve";
@@ -237,13 +234,9 @@ in
 
     # Each exporter reaches the devices it's for and nothing else
     prometheus-pve-exporter = {
-      unitConfig.ConditionPathExists = [
-        pveFile
-        pveCerts
-      ];
-      environment.REQUESTS_CA_BUNDLE = "%d/certs.pem";
+      unitConfig.ConditionPathExists = pveFile;
+      environment.REQUESTS_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
       serviceConfig = {
-        LoadCredential = [ "certs.pem:${pveCerts}" ];
         ProtectProc = "invisible";
         SystemCallFilter = [
           "@system-service"
