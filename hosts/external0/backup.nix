@@ -1,7 +1,7 @@
 # Nightly encrypted copy of what every service here would need on a new machine, to
 # the same Hetzner Storage Box as the sftpgo VM's (services/sftpgo/backup.nix), in a
-# repository of its own. For undoing a mistake, the ZFS snapshots on the Proxmox node
-# (sanoid) are quicker.
+# repository of its own. It's the only way back here: the ZFS snapshots on the
+# Proxmox node (sanoid) cover only the sftpgo VM's files.
 #
 # The Storage Box only sees encrypted data. The password is generated here once.
 # Without it the backup can't be read, so keep a copy somewhere else:
