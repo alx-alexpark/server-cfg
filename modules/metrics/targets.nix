@@ -31,13 +31,9 @@
     sw1 = "10.67.10.2";
   };
 
-  # iDRAC 7 or newer, over SNMP: temperatures, fans, power supplies and disks.
-  # The VLAN plan only gives the range, .21 to .23; which is which follows the
-  # nodes' own last digit. Take out any that isn't an iDRAC, or Slack will say it
-  # isn't answering.
+  # iDRAC 7 or newer, over SNMP: temperatures, fans, power supplies and disks. Only
+  # AmogusServer (a PowerEdge R720) has one; sussy2 is a desktop and mogus3 a laptop.
   idracs = {
-    amogusserver-idrac = "10.67.10.21";
-    sussy2-idrac = "10.67.10.22";
-    mogus3-idrac = "10.67.10.23";
+    amogusserver-idrac = "10.67.10.20";
   };
 }

@@ -23,10 +23,14 @@
 #    for lacking a key usage extension.) Proxmox renews them about every two
 #    years; copy them again when Slack says the nodes stopped answering.
 #    Then: systemctl start prometheus-pve-exporter
-#    Temperatures: apt install prometheus-node-exporter on each node, and in
-#    Proxmox's firewall let only this VM reach its port 9100.
+#    Temperatures: on each node, let only this VM reach node_exporter, then install it:
+#      mkdir -p /etc/systemd/system/prometheus-node-exporter.service.d
+#      printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost 10.67.10.113\n' \
+#        > /etc/systemd/system/prometheus-node-exporter.service.d/only-metrics-vm.conf
+#      apt install --no-install-recommends prometheus-node-exporter
+#    (Not Proxmox's firewall: it is off on the nodes themselves.)
 #
-# 3. The switch and iDRACs: an SNMPv3 user (authPriv, SHA and AES) with read-only
+# 3. The switch and iDRAC: an SNMPv3 user (authPriv, SHA and AES) with read-only
 #    access, the same on each, with SNMP v1 and v2 turned off. Its login goes in
 #    /var/lib/secrets/snmp.env, mode 600:
 #      SNMP_USERNAME=...
