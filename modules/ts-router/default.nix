@@ -3,8 +3,8 @@
 # same routes, so Tailscale moves to the other when one goes down; keep them on
 # different Proxmox nodes.
 #
-# After the first deploy, on each: `tailscale up` as root, then in the admin
-# console approve its routes and turn off key expiry. OpenWrt also has to let
+# After the first deploy, on each: log in as root as ../tailscale.nix says (a bare
+# `tailscale up` drops the routes), then in the admin console approve its routes and turn off key expiry. OpenWrt also has to let
 # both addresses reach HOME; MGMT can already reach SERVERS and IOT. They sit next
 # to the switch, BMCs and Proxmox, so keep Tailscale's access rules tight. DNS setup is in dns.nix.
 { lib, modulesPath, ... }:

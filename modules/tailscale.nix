@@ -1,6 +1,8 @@
 {
   # Log in once after the first deploy, as root on the server:
-  #   tailscale up
+  #   tailscale up && systemctl restart tailscaled-set
+  # The first `tailscale up` resets every preference to its default, including the
+  # extraSetFlags applied at boot, so they have to be applied again after it.
   # The node key persists in /var/lib/tailscale across reboots and upgrades.
   # Then approve the exit node in the Tailscale admin console (Machines → Edit route settings).
   services.tailscale = {
