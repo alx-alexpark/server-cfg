@@ -16,6 +16,7 @@
     ../../modules/acme-dns/client.nix
     ../../services/alerts
     ../../services/frigate
+    ../../services/camera-feed/push.nix
   ];
 
   networking.hostName = "internal0";

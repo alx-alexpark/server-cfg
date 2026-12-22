@@ -12,6 +12,7 @@
 #   Grafana       a Unix socket           Caddy                    Prometheus, internet
 #   Prometheus    127.0.0.1:9090          Caddy (pushes only),     node_exporter here
 #                                         Homepage, Grafana        and on relay0
+#   camera-relay  127.0.0.1:8083          Caddy                    nothing
 #
 # (modules/loopback-guard.nix for ports on this host, IPAddressDeny for the rest.)
 # None of them can reach the home network, and Proxmox's firewall blocks this VM
@@ -33,6 +34,7 @@ in
     ../../modules/metrics/node.nix
     ./grafana.nix
     ./homepage.nix
+    ../camera-feed
   ];
 
   metrics.scrapedFrom = "localhost";

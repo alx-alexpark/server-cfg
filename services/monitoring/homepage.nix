@@ -58,6 +58,12 @@ in
           };
         }
         {
+          Camera = {
+            style = "row";
+            columns = 1;
+          };
+        }
+        {
           Graphs = {
             style = "row";
             columns = 3;
@@ -89,7 +95,29 @@ in
       { datetime.format.timeStyle = "short"; }
     ];
 
+    # The picture is only a strip otherwise
+    customCSS = ''
+      #camera .h-\[68px\] { height: 24rem; }
+    '';
+
     services = [
+      {
+        Camera = [
+          {
+            Live = {
+              id = "camera";
+              icon = "mdi-cctv";
+              href = targets.services.Frigate;
+              description = "Opens Frigate (home or Tailscale only)";
+              # services/camera-feed
+              widget = {
+                type = "mjpeg";
+                stream = "/camera";
+              };
+            };
+          }
+        ];
+      }
       {
         Status = [
           {
@@ -342,6 +370,22 @@ in
       X-Frame-Options DENY
       Referrer-Policy same-origin
     }
-    reverse_proxy unix//run/oauth2-proxy/http.sock
+    @camera {
+      method GET
+      path /camera
+    }
+    handle @camera {
+      # Answers 401 instead of the picture to anyone not signed in here
+      forward_auth unix//run/oauth2-proxy/http.sock {
+        uri /oauth2/auth
+      }
+      rewrite * /live
+      reverse_proxy ${config.cameraFeed.address} {
+        header_up -Cookie
+      }
+    }
+    handle {
+      reverse_proxy unix//run/oauth2-proxy/http.sock
+    }
   '';
 }
