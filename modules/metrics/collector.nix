@@ -216,6 +216,7 @@ in
   networking.hosts.${link.address} = [ link.domain ];
   # Only in the home DNS (modules/ts-router/dns.nix), which this host doesn't use
   networking.hosts.${targets.home.sftpgo} = [ "bighdd.sus.cx" ];
+  networking.hosts.${targets.home.internal0} = [ "frigate.sus.cx" ];
 
   # Only Prometheus asks the exporters anything, and nothing asks Prometheus
   loopbackGuard.ports = {
@@ -281,7 +282,7 @@ in
         IPAddressAllow = [ "localhost" ] ++ lib.attrValues targets.proxmox;
       };
     };
-    # The internet, but of the home network only SFTPGo, which has no public address
+    # The internet, but of the home network only the sites with no public address
     prometheus-blackbox-exporter.serviceConfig = {
       ProtectProc = "invisible";
       IPAddressDeny = [
@@ -295,6 +296,7 @@ in
       IPAddressAllow = [
         "localhost"
         targets.home.sftpgo
+        targets.home.internal0
       ];
     };
     prometheus-snmp-exporter = {

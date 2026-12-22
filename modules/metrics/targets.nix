@@ -59,6 +59,8 @@
     Search = "https://search.sus.cx";
     "Sussy Map" = "https://map.sus.cx";
     SimpleLogin = "https://m.sus.cx";
-    SFTPGo = "https://bighdd.sus.cx"; # only at home
+    # Only at home; ./collector.nix knows their addresses
+    SFTPGo = "https://bighdd.sus.cx";
+    Frigate = "https://frigate.sus.cx";
   };
 }

@@ -160,6 +160,7 @@ in
           (service "Sussy Map" "mdi-map" "Map")
           (service "SimpleLogin" "simplelogin.png" "Email aliases")
           (service "SFTPGo" "sftpgo.png" "Files at home (home or Tailscale only)")
+          (service "Frigate" "frigate.png" "Cameras (home or Tailscale only)")
         ];
       }
       {
