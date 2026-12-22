@@ -31,8 +31,8 @@
       # Host names: <Among Us word><number>, e.g. sussy2, mogus3, imposter4, crewmate5.
       # The number is one counter across every machine, in or out of this repo: a new
       # host takes the next one and numbers are never reused. Each word is used once.
-      # Machines that aren't servers (usb-boot) and the ts-router VMs are named for
-      # what they are instead.
+      # Machines that aren't servers (usb-boot), VMs at home (ts-router-1, external0)
+      # and the relay in front of them (relay0) are named for what they are instead.
 
       # Use this for all other targets
       # nixos-anywhere --flake .#generic --generate-hardware-config nixos-generate-config ./hardware-configuration.nix <hostname>
@@ -80,6 +80,25 @@
           disko.nixosModules.disko
           revision
           ./hosts/ts-router-2
+        ];
+      };
+
+      nixosConfigurations.external0 = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = { inherit sussy-map; };
+        modules = [
+          disko.nixosModules.disko
+          revision
+          ./hosts/external0
+        ];
+      };
+
+      nixosConfigurations.relay0 = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          revision
+          ./hosts/relay0
         ];
       };
 

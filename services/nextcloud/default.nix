@@ -21,7 +21,7 @@ let
   uid = 2001;
 
   # Its data directory, which holds the files, is the Storage Box (mounted in
-  # hosts/amogus6/default.nix); config, database and cache stay on this disk.
+  # ./storagebox.nix); config, database and cache stay on this disk.
   dataDir = "${config.services.nextcloud.datadir}/data";
 
   # The repo is public, so the admin password is generated on the server once:
