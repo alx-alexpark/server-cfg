@@ -25,13 +25,17 @@ in
       # The firewall decides who gets in, rather than the address, which may not
       # be up yet at boot
       listenAddress = if from == "localhost" then "127.0.0.1" else "0.0.0.0";
-      openFirewall = from == "collector" || from == "relay";
-      firewallFilter = lib.mkIf (from == "collector") "-p tcp -s ${targets.collector} --dport ${toString port}";
+      openFirewall = from == "relay";
       firewallRules = lib.mkIf (from == "relay") ''
         iifname "wg0" ip saddr ${link.home.address} tcp dport ${toString port} accept
       '';
     };
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = lib.optional (from == "tailnet") port;
+    # Not the exporter's firewallFilter: that also goes to ip6tables, which refuses an
+    # IPv4 address, and a rule that fails leaves the host with no firewall at all
+    networking.firewall.extraCommands = lib.mkIf (from == "collector") ''
+      iptables -A nixos-fw -p tcp -s ${targets.collector} --dport ${toString port} -m comment --comment node-exporter -j nixos-fw-accept
+    '';
 
     systemd.services.prometheus-node-exporter.serviceConfig = {
       ProtectProc = "invisible";
