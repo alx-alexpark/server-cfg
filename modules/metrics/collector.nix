@@ -105,6 +105,7 @@ let
   snmpConfig = pkgs.writeText "snmp-home.yml" (
     builtins.toJSON {
       modules.omniswitch = import ./omniswitch.nix;
+      modules.idrac = import ./idrac.nix;
       auths.home = {
         version = 3;
         security_level = "authPriv";
@@ -164,7 +165,7 @@ in
       )
     ]
     ++ snmp "switch" [ "if_mib" "omniswitch" ] targets.switches
-    ++ snmp "idrac" [ "dell" ] targets.idracs;
+    ++ snmp "idrac" [ "idrac" ] targets.idracs;
 
     exporters.pve = {
       enable = true;
@@ -174,7 +175,7 @@ in
     exporters.snmp = {
       enable = true;
       listenAddress = "127.0.0.1";
-      # the modules it comes with, plus our login and switch
+      # the modules it comes with, plus our login, switch and iDRAC
       configurationPath = "${pkgs.prometheus-snmp-exporter.src}/snmp.yml";
       # The check would have to build something just to evaluate this host
       enableConfigCheck = false;
