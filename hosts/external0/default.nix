@@ -20,6 +20,7 @@
     ../../services/authentik
     ../../services/sussy-map
     ../../services/bookstack
+    ../../services/monitoring
   ];
 
   networking.hostName = "external0";

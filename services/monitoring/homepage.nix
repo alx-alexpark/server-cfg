@@ -1,0 +1,300 @@
+# Homepage, the front page: bookmarks and a few live numbers. It has no login, so
+# oauth2-proxy stands in front and asks Authentik. Edit the links below.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  domain = "dash.parkalex.dev";
+  relay = import ../../modules/relay/link.nix;
+  port = config.services.homepage-dashboard.listenPort;
+  prometheus = "http://127.0.0.1:${toString config.services.prometheus.port}";
+
+  # Made by dash-oidc-secret (services/authentik)
+  oidcSecret = "/var/lib/secrets/dash-oidc-secret";
+  cookieSecret = "/var/lib/secrets/dash-cookie-secret";
+
+  link = name: icon: href: description: { ${name} = { inherit icon href description; }; };
+  bookmark = name: abbr: href: { ${name} = [ { inherit abbr href; } ]; };
+  # Up to four numbers on a tile, each from a Prometheus query
+  numbers = metrics: {
+    type = "prometheusmetric";
+    url = prometheus;
+    refreshInterval = 30000;
+    inherit metrics;
+  };
+  metric = label: query: format: { inherit label query format; };
+  whole = suffix: {
+    type = "number";
+    inherit suffix;
+    options.maximumFractionDigits = 0;
+  };
+in
+{
+  services.homepage-dashboard = {
+    enable = true;
+    listenPort = 8082;
+    allowedHosts = domain;
+
+    settings = {
+      title = "SussyNet";
+      # The page has no business being searched or updated from outside
+      disableIndexing = true;
+      hideVersion = true;
+      disableUpdateCheck = true;
+      target = "_blank";
+      layout = [
+        {
+          Status = {
+            style = "row";
+            columns = 3;
+          };
+        }
+        {
+          Services = {
+            style = "row";
+            columns = 3;
+          };
+        }
+        {
+          Hardware = {
+            style = "row";
+            columns = 3;
+          };
+        }
+      ];
+    };
+
+    widgets = [
+      {
+        search = {
+          provider = "custom";
+          url = "https://search.sus.cx/search?q=";
+          target = "_blank";
+        };
+      }
+      { datetime.format.timeStyle = "short"; }
+    ];
+
+    services = [
+      {
+        Status = [
+          {
+            Servers = {
+              icon = "prometheus.png";
+              href = "https://grafana.parkalex.dev/d/overview";
+              widget = numbers [
+                (metric "Up" ''sum(up{job="node"})'' (whole ""))
+                (metric "Down" ''count(up{job="node"} == 0) or vector(0)'' (whole ""))
+                (metric "Hottest" "max(node_hwmon_temp_celsius)" (whole " °C"))
+              ];
+            };
+          }
+          {
+            Proxmox = {
+              icon = "proxmox.png";
+              href = "https://amogusserver.pve.sus.cx:8006";
+              widget = numbers [
+                (metric "Running" ''count(max by (id) (pve_up{id=~"(qemu|lxc)/.*"}) == 1)'' (whole ""))
+                (metric "Stopped" ''count(max by (id) (pve_up{id=~"(qemu|lxc)/.*"}) == 0) or vector(0)'' (whole ""))
+              ];
+            };
+          }
+          {
+            Switch = {
+              icon = "mdi-switch";
+              href = "https://sw1.pve.sus.cx";
+              widget = numbers [
+                (metric "Ports up" "count(ifOperStatus == 1)" (whole ""))
+                (metric "Traffic" "sum(rate(ifHCInOctets[5m])) * 8" { type = "bitrate"; })
+                (metric "PoE" "sum(omniswitch_poe_used_watts)" (whole " W"))
+              ];
+            };
+          }
+        ];
+      }
+      {
+        Services = [
+          (link "Grafana" "grafana.png" "https://grafana.parkalex.dev" "Graphs and alerts")
+          (link "Authentik" "authentik.png" "https://auth.parkalex.dev" "Accounts")
+          (link "Nextcloud" "nextcloud.png" "https://fs.parkalex.dev" "Files")
+          (link "Forgejo" "forgejo.png" "https://git.parkalex.dev" "Git")
+          (link "Wiki" "bookstack.png" "https://wiki.parkalex.dev" "BookStack")
+          (link "Search" "searxng.png" "https://search.sus.cx" "SearXNG")
+          (link "Sussy Map" "mdi-map" "https://map.sus.cx" "Map")
+          (link "SimpleLogin" "simplelogin.png" "https://m.sus.cx" "Email aliases")
+          (link "SFTPGo" "sftpgo.png" "https://bighdd.sus.cx" "Files at home (home or Tailscale only)")
+        ];
+      }
+      {
+        # These names only work at home or on Tailscale
+        Hardware = [
+          (link "amogusserver" "proxmox.png" "https://amogusserver.pve.sus.cx:8006" "Proxmox")
+          (link "sussy2" "proxmox.png" "https://sussy2.pve.sus.cx:8006" "Proxmox")
+          (link "mogus3" "proxmox.png" "https://mogus3.pve.sus.cx:8006" "Proxmox")
+          (link "Switch" "mdi-switch" "https://sw1.pve.sus.cx" "OS6860-P48")
+          (link "Router" "openwrt.png" "https://gw.pve.sus.cx" "OpenWrt")
+          (link "Access point" "mdi-access-point" "https://ap1.pve.sus.cx" "Wi-Fi")
+        ];
+      }
+    ];
+
+    bookmarks = [
+      {
+        Admin = [
+          (bookmark "server-cfg" "CF" "https://github.com/alx-alexpark/server-cfg")
+          (bookmark "Tailscale" "TS" "https://login.tailscale.com/admin/machines")
+          (bookmark "Cloudflare" "CL" "https://dash.cloudflare.com")
+        ];
+      }
+    ];
+  };
+
+  # Fixed uids, for modules/loopback-guard.nix
+  users.users.homepage = {
+    isSystemUser = true;
+    group = "homepage";
+    uid = 2005;
+  };
+  users.groups.homepage.gid = 2005;
+  users.users.oauth2-proxy.uid = 2006;
+  users.groups.oauth2-proxy.gid = 2006;
+
+  loopbackGuard = {
+    ports.${toString port} = [ "oauth2-proxy" ];
+    confined = [
+      "homepage"
+      "oauth2-proxy"
+    ];
+  };
+
+  services.oauth2-proxy = {
+    enable = true;
+    provider = "oidc";
+    clientID = "dash";
+    clientSecretFile = oidcSecret;
+    # the trailing slash is part of Authentik's issuer
+    oidcIssuerUrl = "https://auth.parkalex.dev/application/o/dash/";
+    redirectURL = "https://${domain}/oauth2/callback";
+    scope = "openid profile email";
+    httpAddress = "unix:///run/oauth2-proxy/http.sock";
+    upstream = [ "http://127.0.0.1:${toString port}/" ];
+    # Authentik only signs in members of the group, so whoever gets here is allowed
+    email.domains = [ "*" ];
+    cookie = {
+      name = "__Host-dash";
+      secretFile = cookieSecret;
+      # Someone taken out of the group stays in for up to this long
+      expire = "12h0m0s";
+    };
+    extraConfig = {
+      code-challenge-method = "S256";
+      skip-provider-button = true;
+      # Authentik doesn't mark addresses as verified; they aren't used for anything
+      insecure-oidc-allow-unverified-email = true;
+    };
+  };
+
+  systemd.services = {
+    dash-cookie-secret = {
+      description = "Generate the key that signs the dashboard's login cookies";
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        set -eu
+        umask 077
+        install -d -m 700 "$(dirname ${cookieSecret})"
+        if [ ! -s ${cookieSecret} ]; then
+          # exactly 32 characters: oauth2-proxy takes the file as it is
+          printf %s "$(${pkgs.openssl}/bin/openssl rand -hex 16)" > ${cookieSecret}
+        fi
+      '';
+    };
+
+    homepage-dashboard = {
+      # it listens on every address unless told otherwise
+      environment.HOSTNAME = "127.0.0.1";
+      serviceConfig = {
+        DynamicUser = lib.mkForce false;
+        User = "homepage";
+        Group = "homepage";
+        IPAddressDeny = "any";
+        IPAddressAllow = "localhost";
+      };
+    };
+
+    oauth2-proxy = {
+      requires = [
+        "dash-oidc-secret.service"
+        "dash-cookie-secret.service"
+      ];
+      after = [
+        "dash-oidc-secret.service"
+        "dash-cookie-secret.service"
+      ];
+      # It won't start while Authentik is unreachable, so keep trying
+      startLimitIntervalSec = 0;
+      # The module doesn't sandbox it at all
+      serviceConfig = {
+        RestartSec = "15s";
+        RuntimeDirectory = "oauth2-proxy";
+        RuntimeDirectoryMode = "0750";
+        # lets the group, which is Caddy, use the socket
+        UMask = "0007";
+        # Authentik, through relay0 as everyone reaches it
+        IPAddressDeny = "any";
+        IPAddressAllow = [
+          "localhost"
+          relay.relay.endpoint
+        ];
+        CapabilityBoundingSet = "";
+        NoNewPrivileges = true;
+        PrivateDevices = true;
+        PrivateTmp = true;
+        PrivateUsers = true;
+        ProtectClock = true;
+        ProtectControlGroups = true;
+        ProtectHome = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectKernelModules = true;
+        ProtectKernelTunables = true;
+        ProtectProc = "invisible";
+        ProcSubset = "pid";
+        ProtectSystem = "strict";
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        RemoveIPC = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
+      };
+    };
+
+    # not extraGroups: a changed unit restarts Caddy, which it needs to join
+    caddy.serviceConfig.SupplementaryGroups = [ "oauth2-proxy" ];
+  };
+
+  services.caddy.virtualHosts.${domain}.extraConfig = ''
+    header {
+      ?Strict-Transport-Security "max-age=31536000"
+      X-Frame-Options DENY
+      Referrer-Policy same-origin
+    }
+    reverse_proxy unix//run/oauth2-proxy/http.sock
+  '';
+}

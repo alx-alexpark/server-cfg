@@ -1,0 +1,268 @@
+# Collects metrics from the home network and pushes them to Prometheus on external0
+# (services/monitoring). It runs on its own VM (hosts/metrics) on MGMT, next to the
+# switch, BMCs and Proxmox, so external0, the host facing the internet, needs no way
+# in there and holds none of their logins.
+#
+# One-time setup, as root here unless it says otherwise. The exporters stay off
+# until their file exists; systemctl start them after adding it.
+#
+# 1. The push: see ./link.nix.
+#
+# 2. Proxmox, read-only. On one node of each cluster:
+#      pveum user add metrics@pve
+#      pveum acl modify / --users metrics@pve --roles PVEAuditor
+#      pveum user token add metrics@pve collector --privsep 0
+#    then put this in /var/lib/secrets/pve.yml, mode 600, with the token it printed:
+#      default:
+#        user: metrics@pve
+#        token_name: collector
+#        token_value: ...
+#        verify_ssl: true
+#    and every node's own certificate, /etc/pve/local/pve-ssl.pem, one after the
+#    other in /var/lib/secrets/pve-certs.pem. (Not Proxmox's CA: Python refuses it
+#    for lacking a key usage extension.) Proxmox renews them about every two
+#    years; copy them again when Slack says the nodes stopped answering.
+#    Then: systemctl start prometheus-pve-exporter
+#    Temperatures: apt install prometheus-node-exporter on each node, and in
+#    Proxmox's firewall let only this VM reach its port 9100.
+#
+# 3. The switch and iDRACs: an SNMPv3 user (authPriv, SHA and AES) with read-only
+#    access, the same on each, with SNMP v1 and v2 turned off. Its login goes in
+#    /var/lib/secrets/snmp.env, mode 600:
+#      SNMP_USERNAME=...
+#      SNMP_AUTH_PASSWORD=...
+#      SNMP_PRIV_PASSWORD=...
+#    Then: systemctl start prometheus-snmp-exporter
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  link = import ./link.nix;
+  targets = import ./targets.nix;
+  exporters = config.services.prometheus.exporters;
+
+  pveFile = "/var/lib/secrets/pve.yml";
+  pveCerts = "/var/lib/secrets/pve-certs.pem";
+  snmpEnv = "/var/lib/secrets/snmp.env";
+  pushDir = "/var/lib/metrics-push";
+  credentials = "/run/credentials/prometheus.service";
+
+  tailnet = lib.filterAttrs (_: address: address != null) targets.tailnet;
+  nodes = targets.home // tailnet // targets.proxmox;
+
+  # One entry per host, so each metric carries the host's name
+  direct = lib.mapAttrsToList (
+    instance: address: {
+      targets = [ "${address}:9100" ];
+      labels = { inherit instance; };
+    }
+  );
+
+  # The Proxmox and SNMP exporters are asked about a device rather than being on it
+  through =
+    port: hosts:
+    {
+      static_configs = lib.mapAttrsToList (instance: address: {
+        targets = [ address ];
+        labels = { inherit instance; };
+      }) hosts;
+      relabel_configs = [
+        {
+          source_labels = [ "__address__" ];
+          target_label = "__param_target";
+        }
+        {
+          target_label = "__address__";
+          replacement = "127.0.0.1:${toString port}";
+        }
+      ];
+    };
+
+  snmp =
+    job: modules: hosts:
+    lib.optional (hosts != { }) (
+      through exporters.snmp.port hosts
+      // {
+        job_name = job;
+        metrics_path = "/snmp";
+        params = {
+          auth = [ "home" ];
+          module = modules;
+        };
+        scrape_interval = "60s";
+        scrape_timeout = "50s";
+      }
+    );
+
+  # The variables are filled in from snmpEnv when it starts
+  snmpConfig = pkgs.writeText "snmp-home.yml" (
+    builtins.toJSON {
+      modules.omniswitch = import ./omniswitch.nix;
+      auths.home = {
+        version = 3;
+        security_level = "authPriv";
+        username = "\${SNMP_USERNAME}";
+        auth_protocol = "SHA";
+        password = "\${SNMP_AUTH_PASSWORD}";
+        priv_protocol = "AES";
+        priv_password = "\${SNMP_PRIV_PASSWORD}";
+      };
+    }
+  );
+in
+{
+  imports = [
+    ./node.nix
+    ../loopback-guard.nix
+  ];
+
+  metrics.scrapedFrom = "localhost";
+
+  # Agent mode: no storage, queries or alerts here, only a buffer for when
+  # external0 is away
+  services.prometheus = {
+    enable = true;
+    enableAgentMode = true;
+    listenAddress = "127.0.0.1";
+    # the push key only exists on the host
+    checkConfig = "syntax-only";
+    globalConfig.scrape_interval = "30s";
+    remoteWrite = [
+      {
+        url = "https://${link.domain}/api/v1/write";
+        tls_config = {
+          cert_file = "${credentials}/cert.pem";
+          key_file = "${credentials}/key.pem";
+        };
+      }
+    ];
+    scrapeConfigs = [
+      {
+        job_name = "node";
+        static_configs = direct nodes ++ [
+          {
+            targets = [ "127.0.0.1:${toString exporters.node.port}" ];
+            labels.instance = config.networking.hostName;
+          }
+        ];
+      }
+      (
+        through exporters.pve.port targets.proxmox
+        // {
+          job_name = "proxmox";
+          metrics_path = "/pve";
+          scrape_interval = "60s";
+          scrape_timeout = "30s";
+        }
+      )
+    ]
+    ++ snmp "switch" [ "if_mib" "omniswitch" ] targets.switches
+    ++ snmp "idrac" [ "dell" ] targets.idracs;
+
+    exporters.pve = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      configFile = pveFile;
+    };
+    exporters.snmp = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      # the modules it comes with, plus our login and switch
+      configurationPath = "${pkgs.prometheus-snmp-exporter.src}/snmp.yml";
+      # The check would have to build something just to evaluate this host
+      enableConfigCheck = false;
+      extraFlags = [ "--config.file=${snmpConfig}" ];
+      environmentFile = snmpEnv;
+    };
+  };
+
+  networking.hosts.${link.address} = [ link.domain ];
+
+  # Only Prometheus asks the exporters anything, and nothing asks Prometheus
+  loopbackGuard.ports = {
+    ${toString config.services.prometheus.port} = [ ];
+    ${toString exporters.node.port} = [ "prometheus" ];
+    ${toString exporters.pve.port} = [ "prometheus" ];
+    ${toString exporters.snmp.port} = [ "prometheus" ];
+  };
+
+  systemd.services = {
+    metrics-push-key = {
+      description = "Make the key this host pushes metrics with";
+      path = [ pkgs.openssl ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        set -eu
+        umask 077
+        mkdir -p ${pushDir}
+        cd ${pushDir}
+        if [ ! -s cert.pem ]; then
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes \
+            -days 3650 -subj /CN=${config.networking.hostName} \
+            -addext extendedKeyUsage=clientAuth \
+            -keyout key.pem -out cert.pem.new
+          mv cert.pem.new cert.pem
+        fi
+      '';
+    };
+
+    prometheus = {
+      requires = [ "metrics-push-key.service" ];
+      after = [ "metrics-push-key.service" ];
+      serviceConfig = {
+        LoadCredential = [
+          "cert.pem:${pushDir}/cert.pem"
+          "key.pem:${pushDir}/key.pem"
+        ];
+        ProtectSystem = lib.mkForce "strict";
+        IPAddressDeny = "any";
+        IPAddressAllow = [
+          "localhost"
+          link.address
+        ]
+        ++ lib.attrValues nodes;
+      };
+    };
+
+    # Each exporter reaches the devices it's for and nothing else
+    prometheus-pve-exporter = {
+      unitConfig.ConditionPathExists = [
+        pveFile
+        pveCerts
+      ];
+      environment.REQUESTS_CA_BUNDLE = "%d/certs.pem";
+      serviceConfig = {
+        LoadCredential = [ "certs.pem:${pveCerts}" ];
+        ProtectProc = "invisible";
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
+        IPAddressDeny = "any";
+        IPAddressAllow = [ "localhost" ] ++ lib.attrValues targets.proxmox;
+      };
+    };
+    prometheus-snmp-exporter = {
+      unitConfig.ConditionPathExists = snmpEnv;
+      serviceConfig = {
+        ProtectProc = "invisible";
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
+        IPAddressDeny = "any";
+        IPAddressAllow = [
+          "localhost"
+        ]
+        ++ lib.attrValues targets.switches
+        ++ lib.attrValues targets.idracs;
+      };
+    };
+  };
+}

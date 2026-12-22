@@ -10,12 +10,15 @@
     ../../modules/base.nix
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
+    ../../modules/metrics/node.nix
     ../../modules/relay/server.nix
     ../../modules/acme-dns/server.nix
     ../../services/alerts
   ];
 
   networking.hostName = "relay0";
+
+  metrics.scrapedFrom = "relay";
 
   # RackNerd's addresses are static, IPv4 only
   networking.useDHCP = false;

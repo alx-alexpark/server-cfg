@@ -140,6 +140,26 @@ let
     chmod 400 ${secretsDir}/sftpgo-oidc.env
   '';
 
+  # The dashboard's (services/monitoring), the same way: one secret each for
+  # Homepage's oauth2-proxy and for Grafana, and copies for blueprints/monitoring.yaml
+  generateMonitoringOidcSecret =
+    name:
+    pkgs.writeShellScript "${name}-oidc-secret" ''
+      set -eu
+      umask 077
+      install -d -m 700 /var/lib/secrets
+      file=/var/lib/secrets/${name}-oidc-secret
+      if [ ! -s $file ]; then
+        # no newline: oauth2-proxy takes the file as it is
+        printf %s "$(${pkgs.openssl}/bin/openssl rand -hex 48)" > $file
+      fi
+      install -d -m 700 -o ${user} -g ${user} ${secretsDir}
+      printf '${lib.toUpper name}_OIDC_CLIENT_SECRET=%s\n' "$(cat $file)" \
+        > ${secretsDir}/${name}-oidc.env
+      chown ${user}:${user} ${secretsDir}/${name}-oidc.env
+      chmod 400 ${secretsDir}/${name}-oidc.env
+    '';
+
   common = {
     podman.user = user;
     # picks up Postgres patch releases on restart; Authentik itself is pinned
@@ -329,6 +349,26 @@ in
       };
     };
 
+    dash-oidc-secret = {
+      description = "Generate the dashboard's OIDC client secret for Authentik";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = generateMonitoringOidcSecret "dash";
+      };
+    };
+
+    grafana-oidc-secret = {
+      description = "Generate Grafana's OIDC client secret for Authentik";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = generateMonitoringOidcSecret "grafana";
+      };
+    };
+
     authentik-pod = {
       description = "Podman pod for Authentik";
       wantedBy = [ "multi-user.target" ];
@@ -341,6 +381,8 @@ in
         "nextcloud-oidc-secret.service"
         "wiki-oidc-secret.service"
         "sftpgo-oidc-secret.service"
+        "dash-oidc-secret.service"
+        "grafana-oidc-secret.service"
       ];
       after = [
         "network-online.target"
@@ -350,6 +392,8 @@ in
         "nextcloud-oidc-secret.service"
         "wiki-oidc-secret.service"
         "sftpgo-oidc-secret.service"
+        "dash-oidc-secret.service"
+        "grafana-oidc-secret.service"
       ];
       environment.HOME = home;
       unitConfig.RequiresMountsFor = "/run/user/${toString uid}/containers";
@@ -420,6 +464,8 @@ in
           "${secretsDir}/nextcloud-oidc.env"
           "${secretsDir}/wiki-oidc.env"
           "${secretsDir}/sftpgo-oidc.env"
+          "${secretsDir}/dash-oidc.env"
+          "${secretsDir}/grafana-oidc.env"
         ];
         # our blueprints, read-only; the worker applies them when they change
         volumes = worker.volumes ++ [
@@ -429,6 +475,7 @@ in
           "${./blueprints/nextcloud.yaml}:/blueprints/sussynet/nextcloud.yaml:ro"
           "${./blueprints/wiki.yaml}:/blueprints/sussynet/wiki.yaml:ro"
           "${./blueprints/sftpgo.yaml}:/blueprints/sussynet/sftpgo.yaml:ro"
+          "${./blueprints/monitoring.yaml}:/blueprints/sussynet/monitoring.yaml:ro"
         ];
       };
   };

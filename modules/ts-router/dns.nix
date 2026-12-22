@@ -26,6 +26,7 @@ let
     mogus3 = "10.67.10.13";
     ts-router-1 = "10.67.10.111";
     ts-router-2 = "10.67.10.112";
+    metrics = "10.67.10.113";
   };
 
   # Public names to send to a local address instead: full name = local IP
@@ -33,8 +34,10 @@ let
     # external0's sites, straight to it over the subnet route instead of through
     # relay0. Not m.sus.cx: SimpleLogin is on amogus6.
     "auth.parkalex.dev"
+    "dash.parkalex.dev"
     "fs.parkalex.dev"
     "git.parkalex.dev"
+    "grafana.parkalex.dev"
     "wiki.parkalex.dev"
     "map.sus.cx"
     "search.sus.cx"

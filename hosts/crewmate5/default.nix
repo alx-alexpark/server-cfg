@@ -10,6 +10,7 @@
     ../../modules/base.nix
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
+    ../../modules/metrics/node.nix
     ../../services/alerts
     ../../services/receipt-printer
   ];
@@ -22,6 +23,8 @@
   };
 
   networking.hostName = "crewmate5";
+
+  metrics.scrapedFrom = "tailnet";
 
   time.timeZone = "America/New_York";
 

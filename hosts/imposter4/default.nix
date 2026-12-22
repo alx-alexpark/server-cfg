@@ -13,6 +13,7 @@
     ../../modules/base.nix
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
+    ../../modules/metrics/node.nix
     ../../services/alerts
   ];
 
@@ -27,6 +28,8 @@
   services.qemuGuest.enable = true;
 
   networking.hostName = "imposter4";
+
+  metrics.scrapedFrom = "tailnet";
 
   time.timeZone = "America/New_York";
 

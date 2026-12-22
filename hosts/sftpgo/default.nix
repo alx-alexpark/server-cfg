@@ -9,6 +9,7 @@
     ../../modules/base.nix
     ../../modules/auto-upgrade.nix
     ../../modules/tailscale.nix
+    ../../modules/metrics/node.nix
     ../../modules/caddy.nix
     ../../modules/acme-dns/client.nix
     ../../services/alerts
@@ -16,6 +17,8 @@
   ];
 
   networking.hostName = "sftpgo";
+
+  metrics.scrapedFrom = "collector";
 
   networking.useDHCP = false;
   networking.useNetworkd = true;

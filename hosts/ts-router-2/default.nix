@@ -1,7 +1,12 @@
 # Proxmox VM 112, VLAN tag 10
 { lib, ... }:
 {
-  imports = [ ../../modules/ts-router ];
+  imports = [
+    ../../modules/ts-router
+    ../../modules/metrics/node.nix
+  ];
+
+  metrics.scrapedFrom = "collector";
 
   networking.hostName = "ts-router-2";
   systemd.network.networks."10-mgmt".address = [ "10.67.10.112/24" ];
