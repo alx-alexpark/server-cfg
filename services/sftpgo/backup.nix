@@ -7,16 +7,18 @@
 #   cat /var/lib/secrets/restic-password
 #
 # The sub-account needs "External reachability" on in Hetzner's console, and
-# /var/lib/secrets/storagebox_ed25519.pub among its SSH keys.
+# this host's key, which its password installs once:
+#   ssh -p23 u731385-sub6@u731385-sub6.your-storagebox.de install-ssh-key \
+#     < /var/lib/secrets/storagebox_rsa.pub
 #
 # As root here:
 #   restic-files snapshots
 #   restic-files restore latest --target /srv/sftpgo/restored --include /srv/sftpgo/alex
 { config, pkgs, ... }:
 let
-  account = "u731385-sub2";
+  account = "u731385-sub6"; # only for backups
   host = "${account}.your-storagebox.de";
-  key = "/var/lib/secrets/storagebox_ed25519";
+  key = "/var/lib/secrets/storagebox_rsa";
   password = "/var/lib/secrets/restic-password";
   filesDir = "/srv/sftpgo";
 in
@@ -69,7 +71,7 @@ in
         ${pkgs.openssl}/bin/openssl rand -base64 33 > ${password}
       fi
       if [ ! -f ${key} ]; then
-        ${pkgs.openssh}/bin/ssh-keygen -q -t ed25519 -N "" -C "${config.networking.hostName} backup" -f ${key}
+        ${pkgs.openssh}/bin/ssh-keygen -q -t rsa -b 4096 -N "" -C "${config.networking.hostName} backup" -f ${key}
       fi
     '';
   };
