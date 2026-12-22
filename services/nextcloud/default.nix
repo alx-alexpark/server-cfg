@@ -20,8 +20,8 @@ let
   # one EOL the build fails, and it has to be bumped here by one major version.
   uid = 2001;
 
-  # Its data directory, which holds the files, is the Storage Box (mounted in
-  # ./storagebox.nix); config, database and cache stay on this disk.
+  # Its data directory, which holds the files, is on the sftpgo VM (mounted in
+  # ./sftpgo.nix); config, database and cache stay on this disk.
   dataDir = "${config.services.nextcloud.datadir}/data";
 
   # The repo is public, so the admin password is generated on the server once:
@@ -105,7 +105,7 @@ let
     "--group-whitelist-regex=/^admin$/"
   ];
 
-  # Never run with the Storage Box missing, or Nextcloud would write to the
+  # Never run with that mount missing, or Nextcloud would write to the
   # empty mountpoint on this disk
   needsData = {
     unitConfig.RequiresMountsFor = [ dataDir ];
@@ -136,7 +136,7 @@ in
 
     # Clients and the web UI upload in chunks, so this only caps single requests
     maxUploadSize = "1G";
-    # Reassembling a big chunked upload reads and writes over the Storage Box
+    # Reassembling a big chunked upload reads and writes over SFTP
     fastcgiTimeout = 600;
     # nixpkgs' 8 MB fills up and the admin overview warns about it
     phpOptions."opcache.interned_strings_buffer" = "32";
@@ -163,7 +163,7 @@ in
     };
   };
 
-  # A fixed uid, so the Storage Box mount can hand its files to this user
+  # A fixed uid, so the SFTP mount can hand its files to this user
   users.users.nextcloud.uid = uid;
   users.groups.nextcloud.gid = uid;
 

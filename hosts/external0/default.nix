@@ -16,7 +16,7 @@
     ../../services/github-mirror
     ../../services/searxng
     ../../services/nextcloud
-    ../../services/nextcloud/storagebox.nix
+    ../../services/nextcloud/sftpgo.nix
     ../../services/authentik
     ../../services/sussy-map
     ../../services/bookstack

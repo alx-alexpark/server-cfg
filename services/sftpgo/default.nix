@@ -36,11 +36,35 @@ let
   domain = "bighdd.sus.cx";
   webPort = 8080;
 
-  # Loaded at every start: makes the account at someone's first Authentik login.
-  # Mode 1 leaves accounts that already exist alone. It covers user logins only,
-  # so Authentik never makes anyone an admin.
+  # Loaded at every start, over anything changed by hand in these. Other accounts
+  # aren't touched.
   accounts = (pkgs.formats.json { }).generate "sftpgo-accounts.json" {
     version = 17;
+    # Nextcloud's data directory (services/nextcloud/sftpgo.nix): SFTP only, with
+    # external0's key, from external0's address
+    users = [
+      {
+        username = "nextcloud";
+        status = 1;
+        home_dir = "${filesDir}/nextcloud";
+        permissions."/" = [ "*" ];
+        public_keys = [
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMc8gpDr54DWYupxXR2ixAPUMKsqxL2CIJihURhn6NV0 external0 nextcloud"
+        ];
+        filters = {
+          allowed_ip = [ "10.67.20.100/32" ];
+          # also keeps out an Authentik account that happens to be called nextcloud
+          denied_protocols = [
+            "FTP"
+            "DAV"
+            "HTTP"
+          ];
+        };
+      }
+    ];
+    # Makes the account at someone's first Authentik login. Mode 1 leaves accounts
+    # that already exist alone. It covers user logins only, so Authentik never
+    # makes anyone an admin.
     event_actions = [
       {
         name = "authentik-account";
@@ -79,6 +103,11 @@ in
   services.sftpgo = {
     enable = true;
     loadDataFile = accounts;
+    # The default, 1, ignores changes here to what was already loaded once
+    extraArgs = [
+      "--loaddata-mode"
+      "0"
+    ];
     settings = {
       sftpd.bindings = [
         {

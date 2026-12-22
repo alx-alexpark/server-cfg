@@ -11,7 +11,7 @@
     ../../modules/tailscale.nix
     ../../services/alerts
     # Only mail is left here; everything else moved to external0 on 2026-12-22. Don't
-    # bring Nextcloud back here while external0 runs it: they share the Storage Box.
+    # bring Nextcloud back here while external0 runs it: they'd share its files.
     ../../services/simplelogin
   ];
 
