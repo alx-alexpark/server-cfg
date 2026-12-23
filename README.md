@@ -70,7 +70,7 @@ They also run DNS, so `git.parkalex.dev` goes straight to `external0` instead of
 | Host | Where | What it does |
 |---|---|---|
 | `external0` | Home VM | Everything on the internet, except for email |
-| `internal0` | Home VM | Frigate |
+| `internal0` | Home VM | Frigate and Minecraft |
 | `sftpgo` | Home VM | File storage |
 | `metrics` | Home VM | Collects metrics from Proxmox, the switch, the iDRAC, and the other servers |
 | `ts-router-1`, `ts-router-2` | Home VMs | Tailscale subnet routers and DNS |
@@ -94,6 +94,7 @@ They also run DNS, so `git.parkalex.dev` goes straight to `external0` instead of
 | Grafana | grafana.parkalex.dev | Graphs |
 | SFTPGo | bighdd.sus.cx | Files over SFTP and the web (home/Tailscale only) |
 | Frigate | frigate.sus.cx | Cameras (home/Tailscale only) |
+| Minecraft | 10.67.20.102 | Minecraft server (home/Tailscale only) |
 
 ## Every night
 The servers back up and update themselves. Times are Eastern.

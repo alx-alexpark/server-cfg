@@ -16,6 +16,7 @@
     ../../modules/acme-dns/client.nix
     ../../services/alerts
     ../../services/frigate
+    ../../services/minecraft
     ../../services/camera-feed/push.nix
   ];
 
