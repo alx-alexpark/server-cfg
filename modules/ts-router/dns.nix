@@ -16,10 +16,9 @@
 { lib, ... }:
 let
   # From the homelab VLAN plan. Proxmox nodes are on MGMT: that's where their
-  # web UI and SSH belong.
+  # web UI and SSH belong. The router, switch and Wi-Fi are under infra.sus.cx, in
+  # Cloudflare.
   internal = lib.mapAttrs' (name: ip: lib.nameValuePair "${name}.pve.sus.cx" ip) {
-    gw = "10.67.10.1";
-    sw1 = "10.67.10.2";
     ap1 = "10.67.10.3";
     amogusserver = "10.67.10.11";
     sussy2 = "10.67.10.12";

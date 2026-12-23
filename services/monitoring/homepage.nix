@@ -169,7 +169,7 @@ in
           {
             Switch = {
               icon = "mdi-switch";
-              href = "https://sw1.pve.sus.cx";
+              href = "https://sw1.infra.sus.cx";
               widget = numbers [
                 (metric "Ports up" ''count(ifOperStatus{ifName=~"1/1/.*"} == 1)'' (whole ""))
                 (metric "Traffic" "sum(rate(ifHCInOctets[5m])) * 8" { type = "bitrate"; })
@@ -210,8 +210,8 @@ in
           (link "amogusserver" "proxmox.png" "https://amogusserver.pve.sus.cx:8006" "Proxmox")
           (link "sussy2" "proxmox.png" "https://sussy2.pve.sus.cx:8006" "Proxmox")
           (link "mogus3" "proxmox.png" "https://mogus3.pve.sus.cx:8006" "Proxmox")
-          (link "Switch" "mdi-switch" "https://sw1.pve.sus.cx" "OS6860-P48")
-          (link "Router" "openwrt.png" "https://gw.pve.sus.cx" "OpenWrt")
+          (link "Switch" "mdi-switch" "https://sw1.infra.sus.cx" "OS6860-P48")
+          (link "Router" "openwrt.png" "https://gw.infra.sus.cx" "OpenWrt")
           (link "Wi-Fi" "mdi-access-point" "https://wifi.infra.sus.cx:4343" "Aruba AP-515s")
         ];
       }
@@ -232,13 +232,13 @@ in
           (device "AS" "Proxmox" ":8006" "amogusserver.pve.sus.cx")
           (device "S2" "Proxmox" ":8006" "sussy2.pve.sus.cx")
           (device "M3" "Proxmox" ":8006" "mogus3.pve.sus.cx")
-          (device "SW" "Switch" "" "sw1.pve.sus.cx")
-          (device "GW" "Router" "" "gw.pve.sus.cx")
         ];
       }
       {
-        # The same, but in Cloudflare. ap1 and ap2 are there too, and open this same page.
+        # The same, but in Cloudflare. ap1 and ap2 are there too, and open the Wi-Fi page.
         "infra.sus.cx" = [
+          (device "SW" "Switch" "" "sw1.infra.sus.cx")
+          (device "GW" "Router" "" "gw.infra.sus.cx")
           (device "WF" "Wi-Fi" ":4343" "wifi.infra.sus.cx")
         ];
       }
