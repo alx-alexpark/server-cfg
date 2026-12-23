@@ -23,6 +23,15 @@ let
   servers = ''up{job="node", instance=~"${lib.concatStringsSep "|" targets.servers}"}'';
   graphs = name: icon: uid: link name icon "https://grafana.parkalex.dev/d/${uid}";
   bookmark = name: abbr: href: { ${name} = [ { inherit abbr href; } ]; };
+  # On the management network. Its address is its name.
+  device = abbr: description: port: name: {
+    ${name} = [
+      {
+        inherit abbr description;
+        href = "https://${name}${port}";
+      }
+    ];
+  };
   # Up to four numbers on a tile, each from a Prometheus query
   numbers = metrics: {
     type = "prometheusmetric";
@@ -45,6 +54,11 @@ in
 
     settings = {
       title = "SussyNet";
+      # ./homepage-theme is only made for this one
+      theme = "dark";
+      color = "slate";
+      # "$_", like laundry.sus.cx
+      favicon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%2307090a'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%2357f287' font-family='monospace'%3E$_%3C/text%3E%3C/svg%3E";
       # The page has no business being searched or updated from outside
       disableIndexing = true;
       hideVersion = true;
@@ -95,10 +109,9 @@ in
       { datetime.format.timeStyle = "short"; }
     ];
 
-    # The picture is only a strip otherwise
-    customCSS = ''
-      #camera .h-\[68px\] { height: 24rem; }
-    '';
+    # The terminal look of laundry.sus.cx and map.sus.cx
+    customCSS = builtins.readFile ./homepage-theme/custom.css;
+    customJS = builtins.readFile ./homepage-theme/custom.js;
 
     services = [
       {
@@ -216,12 +229,12 @@ in
       {
         # Only open at home or over Tailscale
         "pve.sus.cx" = [
-          (bookmark "amogusserver.pve.sus.cx" "AS" "https://amogusserver.pve.sus.cx:8006")
-          (bookmark "sussy2.pve.sus.cx" "S2" "https://sussy2.pve.sus.cx:8006")
-          (bookmark "mogus3.pve.sus.cx" "M3" "https://mogus3.pve.sus.cx:8006")
-          (bookmark "sw1.pve.sus.cx" "SW" "https://sw1.pve.sus.cx")
-          (bookmark "gw.pve.sus.cx" "GW" "https://gw.pve.sus.cx")
-          (bookmark "ap1.pve.sus.cx" "AP" "https://ap1.pve.sus.cx")
+          (device "AS" "Proxmox" ":8006" "amogusserver.pve.sus.cx")
+          (device "S2" "Proxmox" ":8006" "sussy2.pve.sus.cx")
+          (device "M3" "Proxmox" ":8006" "mogus3.pve.sus.cx")
+          (device "SW" "Switch" "" "sw1.pve.sus.cx")
+          (device "GW" "Router" "" "gw.pve.sus.cx")
+          (device "AP" "Access point" "" "ap1.pve.sus.cx")
         ];
       }
     ];
@@ -383,6 +396,14 @@ in
       reverse_proxy ${config.cameraFeed.address} {
         header_up -Cookie
       }
+    }
+    # The theme's font, nothing private
+    @fonts path /fonts/ComicMono.ttf /fonts/ComicMono-Bold.ttf
+    handle @fonts {
+      uri strip_prefix /fonts
+      root ${pkgs.comic-mono}/share/fonts/truetype
+      header Cache-Control "public, max-age=604800"
+      file_server
     }
     handle {
       reverse_proxy unix//run/oauth2-proxy/http.sock

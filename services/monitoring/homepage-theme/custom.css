@@ -1,0 +1,157 @@
+/* The terminal look of laundry.sus.cx and map.sus.cx, for Homepage. Colors and
+   sizes are theirs; the rest works around Homepage's own markup, so look here first
+   if an update of it breaks the page's looks. */
+@font-face {
+  font-family: "Comic Mono"; font-display: swap;
+  src: url(/fonts/ComicMono.ttf);
+}
+@font-face {
+  font-family: "Comic Mono"; font-weight: bold; font-display: swap;
+  src: url(/fonts/ComicMono-Bold.ttf);
+}
+
+:root {
+  --page: #07090a; --bg: #0d1110; --bar: #161b1a;
+  --text: #e4ece6; --dim: #8fa096; --faint: #3b4842; --line: #232b28;
+  --accent: #57f287; --cyan: #6cd3ff; --mid: #ffcb57; --bad: #ff6b78;
+  --glow: 0 0 10px rgb(87 242 135 / .3);
+  color-scheme: dark;
+}
+
+html, body, #page_container, #page_wrapper, #inner_wrapper, #__next { background: var(--page) !important; }
+#page_wrapper, #page_wrapper * {
+  font-family: "Comic Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+#page_wrapper { color: var(--text); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+#inner_wrapper { scrollbar-color: var(--faint) transparent; }
+#inner_wrapper > .container { max-width: 1000px; padding: 36px 20px 48px; }
+::selection { background: var(--accent); color: var(--page); }
+#page_wrapper :focus-visible { outline: 1px dashed var(--accent); outline-offset: 2px; }
+
+/* ---------- banner, search and clock ---------- */
+#information-widgets { margin: 0; padding: 0; border: 0; }
+#information-widgets::before {
+  flex-basis: 100%; white-space: pre; overflow: hidden;
+  color: var(--accent); text-shadow: var(--glow);
+  font-family: "Comic Mono", ui-monospace, Menlo, monospace;
+  font-size: clamp(9px, 2.4vw, 15px); line-height: 1.2;
+  content: "                                    _\a "
+    " ___ _   _ ___ ___ _   _ _ __   ___| |_\a "
+    "/ __| | | / __/ __| | | | '_ \\ / _ \\ __|\a "
+    "\\__ \\ |_| \\__ \\__ \\ |_| | | | |  __/ |_\a "
+    "|___/\\__,_|___/___/\\__, |_| |_|\\___|\\__|\a "
+    "                   |___/"
+    / "sussynet";
+}
+#widgets-wrap { margin-top: 22px; border-bottom: 1px dashed var(--faint); }
+#widgets-wrap:focus-within { border-bottom-color: var(--accent); }
+.information-widget-search::before { content: ">"; position: absolute; color: var(--accent); }
+.information-widget-search { position: relative; }
+.information-widget-search > div { margin: 0; padding-left: 2ch; height: 2.2rem; }
+.information-widget-search::before { top: 50%; transform: translateY(-50%); }
+.information-widget-search input {
+  padding: 0; font-size: 15px; color: var(--text); caret-color: var(--accent);
+  background: none !important; border: 0 !important; box-shadow: none !important; outline: 0 !important;
+}
+.information-widget-search input::placeholder { color: var(--faint); }
+.information-widget-search button { display: none; }
+.information-widget-datetime span { color: var(--dim); font-size: 15px; }
+
+/* ---------- "# heading -------" ---------- */
+#layout-groups, #bookmarks { margin: 0; padding: 0; }
+#layout-groups { margin-top: 18px; column-gap: 4ch; }
+#bookmarks { column-gap: 4ch; }
+.services-group, .bookmark-group { padding: 0; margin-bottom: 20px; min-width: 0; max-width: 100%; }
+.services-group > button, .bookmark-group > button { overflow: hidden; }
+.services-group > button > svg, .bookmark-group > button > svg { display: none; }
+.service-group-name, .bookmark-group-name {
+  display: flex; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; gap: 1ch;
+  font-size: 15px; font-weight: bold; color: var(--cyan) !important; text-transform: lowercase;
+}
+.service-group-name::before, .bookmark-group-name::before { content: "#"; color: var(--faint); }
+.service-group-name::after, .bookmark-group-name::after {
+  content: "------------------------------------------------------------------------------------------------------------------------" / "";
+  color: var(--faint); font-weight: normal;
+}
+/* closed by clicking on it */
+.services-group > button[aria-expanded="false"] h2::before,
+.bookmark-group > button[aria-expanded="false"] h2::before { content: "+"; color: var(--mid); }
+.services-list, .bookmark-list { margin-top: 4px; }
+
+/* ---------- links ---------- */
+.service-card, .bookmark > a {
+  margin: 0; padding: 0; border-radius: 4px; box-shadow: none !important;
+  background: none !important; color: var(--text) !important; font-weight: normal;
+}
+.service-card:hover, .bookmark > a:hover { background: rgb(255 255 255 / .03) !important; }
+.service-icon {
+  width: auto; padding: 3px 0 3px 6px; align-items: flex-start; justify-content: flex-start; font-size: 14px;
+}
+.service-icon > * { display: none !important; }
+.service-icon::before { content: "[ ]" / ""; white-space: pre; color: var(--faint); }
+.service-card:has(a:hover) .service-icon::before,
+.service-card:has(a:focus-visible) .service-icon::before { content: "[>]" / ""; color: var(--accent); text-shadow: var(--glow); }
+.service-card:has(a:hover) .service-name { color: var(--accent); text-shadow: var(--glow); }
+.service-name { padding: 3px 6px 3px 1ch; font-size: 14px; text-transform: lowercase; }
+.service-description {
+  font-size: 12px; font-weight: normal; line-height: 1.4; color: var(--dim) !important; text-shadow: none;
+}
+
+/* ---------- status: one line each ---------- */
+.services-group:has([data-name="Proxmox"] .service-container) .services-list { grid-template-columns: minmax(0, 1fr); }
+.service-card:has(.service-container) { display: flex; align-items: baseline; }
+.service-card:has(.service-container) .service-title { flex: 0 0 18ch; }
+.service-container { flex: 1; min-width: 0; font-size: 14px; }
+.service-block {
+  flex: 0 0 25%; margin: 0; padding: 0; background: none !important;
+  flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 1ch;
+}
+.service-block-label { font-size: 14px; font-weight: normal; text-transform: lowercase; color: var(--dim); }
+.service-block-value { font-size: 14px; font-weight: normal; color: var(--accent); text-shadow: var(--glow); white-space: nowrap; }
+/* set by custom.js */
+.service-block[data-state="bad"] :is(.service-block-label, .service-block-value) { color: var(--bad); text-shadow: none; }
+.service-block[data-state="none"] .service-block-value { color: var(--dim); text-shadow: none; }
+
+/* ---------- camera, with the graphs next to it ---------- */
+#camera .service-card:hover { background: none !important; }
+#camera .service-card > div:last-child {
+  position: relative; width: 100%; aspect-ratio: 4 / 3; margin-top: 4px;
+  border: 1px dashed var(--faint); border-radius: 4px; overflow: hidden; background: var(--bg);
+}
+/* Homepage also draws a blurred copy, a shadow and a spacer */
+#camera .overflow-clip:not(.service-card), #camera img.blur-md { display: none; }
+#camera img { filter: none; }
+@media (min-width: 768px) {
+  .services-group:has(#camera) { flex: 0 0 62%; }
+  .services-group:has(#camera) + .services-group { flex: 1 1 0; }
+  .services-group:has(#camera) + .services-group .services-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- bookmarks ---------- */
+.bookmark-icon { display: none; }
+.bookmark-text { background: none; }
+.bookmark-name { font-size: 14px; color: var(--text); padding: 2px 0 2px 6px; text-transform: lowercase; }
+.bookmark-name::before { content: "- "; color: var(--faint); }
+.bookmark-description { font-size: 12px; padding: 2px 6px; color: var(--dim) !important; text-transform: lowercase; }
+.bookmark a:hover .bookmark-name { color: var(--accent); text-shadow: var(--glow); }
+
+#footer { display: none; }
+
+/* ---------- the box that opens when you start typing, and errors ---------- */
+#page_wrapper dialog {
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 10px 40px rgb(0 0 0 / .6);
+}
+#page_wrapper dialog input { background: none; color: var(--text); caret-color: var(--accent); border-color: var(--line); font-size: 15px; }
+#page_wrapper dialog :is(button, li) { background: none; color: var(--dim); font-size: 14px; }
+#page_wrapper dialog :is(button, li)[class*="bg-theme-300"], #page_wrapper dialog :is(button, li):hover { background: var(--bar); color: var(--accent); }
+.service-card [class*="bg-rose"] { background: none !important; color: var(--bad) !important; }
+
+@media (max-width: 767px) {
+  #inner_wrapper > .container { padding: 24px 16px 40px; }
+  .service-card:has(.service-container) { display: block; padding: 4px 0; }
+  .service-container { flex-wrap: wrap; padding-left: calc(6px + 4ch); }
+  .service-block { flex-basis: 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) { #page_wrapper * { transition: none !important; } }
