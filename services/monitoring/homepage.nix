@@ -212,7 +212,7 @@ in
           (link "mogus3" "proxmox.png" "https://mogus3.pve.sus.cx:8006" "Proxmox")
           (link "Switch" "mdi-switch" "https://sw1.pve.sus.cx" "OS6860-P48")
           (link "Router" "openwrt.png" "https://gw.pve.sus.cx" "OpenWrt")
-          (link "Access point" "mdi-access-point" "https://ap1.pve.sus.cx" "Wi-Fi")
+          (link "Wi-Fi" "mdi-access-point" "https://wifi.infra.sus.cx:4343" "Aruba AP-515s")
         ];
       }
     ];
@@ -234,7 +234,12 @@ in
           (device "M3" "Proxmox" ":8006" "mogus3.pve.sus.cx")
           (device "SW" "Switch" "" "sw1.pve.sus.cx")
           (device "GW" "Router" "" "gw.pve.sus.cx")
-          (device "AP" "Access point" "" "ap1.pve.sus.cx")
+        ];
+      }
+      {
+        # The same, but in Cloudflare. ap1 and ap2 are there too, and open this same page.
+        "infra.sus.cx" = [
+          (device "WF" "Wi-Fi" ":4343" "wifi.infra.sus.cx")
         ];
       }
     ];
