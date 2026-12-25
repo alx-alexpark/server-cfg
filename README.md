@@ -51,7 +51,7 @@ Almost everything that's open to the internet runs on `external0`, a VM on my Pr
 `relay0` can't read any of the traffic, because TLS is only decrypted once it gets to `external0`. If `external0` gets hacked, Proxmox's firewall blocks it from the rest of my home network. The one exception is SFTP to `sftpgo`, since that's where Nextcloud keeps its files.
 
 ### Getting in from outside
-The things that aren't on the internet (`sftpgo`, `internal0`, Proxmox, the switch) are only reachable at home or over Tailscale. There are two subnet routers, so if one goes down Tailscale switches to the other.
+The things that aren't on the internet (`sftpgo`, `internal0`, `games`, Proxmox, the switch) are only reachable at home or over Tailscale. There are two subnet routers, so if one goes down Tailscale switches to the other.
 
 ```
                              +---------------+
@@ -70,7 +70,8 @@ They also run DNS, so `git.parkalex.dev` goes straight to `external0` instead of
 | Host | Where | What it does |
 |---|---|---|
 | `external0` | Home VM | Everything on the internet, except for email |
-| `internal0` | Home VM | Frigate and Minecraft |
+| `internal0` | Home VM | Frigate |
+| `games` | Home VM | Minecraft modpacks |
 | `sftpgo` | Home VM | File storage |
 | `metrics` | Home VM | Collects metrics from Proxmox, the switch, the iDRAC, and the other servers |
 | `ts-router-1`, `ts-router-2` | Home VMs | Tailscale subnet routers and DNS |
@@ -94,7 +95,7 @@ They also run DNS, so `git.parkalex.dev` goes straight to `external0` instead of
 | Grafana | grafana.parkalex.dev | Graphs |
 | SFTPGo | bighdd.sus.cx | Files over SFTP and the web (home/Tailscale only) |
 | Frigate | frigate.sus.cx | Cameras (home/Tailscale only) |
-| Minecraft | 10.67.20.102 | Minecraft server (home/Tailscale only) |
+| Minecraft | 10.67.20.103 | Modpack servers (home/Tailscale only) |
 
 ## Every night
 The servers back up and update themselves. Times are Eastern.
