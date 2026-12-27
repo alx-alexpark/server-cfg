@@ -35,6 +35,16 @@
 #      SNMP_AUTH_PASSWORD=...
 #      SNMP_PRIV_PASSWORD=...
 #    Then: systemctl start prometheus-snmp-exporter
+#
+# 4. A UPS, on the Proxmox node it's plugged into: apt install nut, give it a section
+#    in /etc/nut/ups.conf and set MODE=netserver in /etc/nut/nut.conf. Reading it
+#    takes no login, so let only this VM reach it, then have it listen:
+#      mkdir -p /etc/systemd/system/nut-server.service.d
+#      printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost 10.67.10.113\n' \
+#        > /etc/systemd/system/nut-server.service.d/only-metrics-vm.conf
+#      echo 'LISTEN 0.0.0.0 3493' >> /etc/nut/upsd.conf
+#      systemctl daemon-reload && systemctl restart nut-server
+#    This only reads it: nothing shuts down when the battery runs low.
 {
   config,
   lib,
@@ -188,6 +198,26 @@ in
         }
       )
     ]
+    ++ [
+      {
+        job_name = "ups";
+        metrics_path = "/ups_metrics";
+        static_configs = lib.mapAttrsToList (instance: address: {
+          targets = [ address ];
+          labels = { inherit instance; };
+        }) targets.upses;
+        relabel_configs = [
+          {
+            source_labels = [ "__address__" ];
+            target_label = "__param_server";
+          }
+          {
+            target_label = "__address__";
+            replacement = "127.0.0.1:${toString exporters.nut.port}";
+          }
+        ];
+      }
+    ]
     ++ snmp "switch" [ "system" "if_mib" "omniswitch" ] targets.switches
     ++ snmp "idrac" [ "idrac" ] targets.idracs;
 
@@ -200,6 +230,22 @@ in
       enable = true;
       listenAddress = "127.0.0.1";
       configFile = blackboxConfig;
+    };
+    exporters.nut = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      nutVariables = [
+        "battery.charge"
+        "battery.runtime"
+        "battery.runtime.low"
+        "battery.voltage"
+        "input.transfer.high"
+        "input.transfer.low"
+        "input.voltage"
+        "ups.load"
+        "ups.realpower.nominal"
+        "ups.status"
+      ];
     };
     exporters.snmp = {
       enable = true;
@@ -225,6 +271,7 @@ in
     ${toString exporters.pve.port} = [ "prometheus" ];
     ${toString exporters.snmp.port} = [ "prometheus" ];
     ${toString exporters.blackbox.port} = [ "prometheus" ];
+    ${toString exporters.nut.port} = [ "prometheus" ];
   };
 
   systemd.services = {
@@ -298,6 +345,15 @@ in
         targets.home.sftpgo
         targets.home.internal0
       ];
+    };
+    prometheus-nut-exporter.serviceConfig = {
+      ProtectProc = "invisible";
+      SystemCallFilter = [
+        "@system-service"
+        "~@privileged"
+      ];
+      IPAddressDeny = "any";
+      IPAddressAllow = [ "localhost" ] ++ lib.attrValues targets.upses;
     };
     prometheus-snmp-exporter = {
       unitConfig.ConditionPathExists = snmpEnv;

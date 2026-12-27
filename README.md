@@ -73,7 +73,7 @@ They also run DNS, so `git.parkalex.dev` goes straight to `external0` instead of
 | `internal0` | Home VM | Frigate |
 | `games` | Home VM | Minecraft modpacks |
 | `sftpgo` | Home VM | File storage |
-| `metrics` | Home VM | Collects metrics from Proxmox, the switch, the iDRAC, and the other servers |
+| `metrics` | Home VM | Collects metrics from Proxmox, the switch, the iDRAC, the UPS, and the other servers |
 | `ts-router-1`, `ts-router-2` | Home VMs | Tailscale subnet routers and DNS |
 | `relay0` | RackNerd | Sits in front of `external0` |
 | `amogus6` | Hetzner | SimpleLogin |

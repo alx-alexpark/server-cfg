@@ -49,6 +49,11 @@
     amogusserver-idrac = "10.67.10.20";
   };
 
+  # UPSes, by the host whose USB port each is in, which runs NUT (./collector.nix)
+  upses = {
+    sussy2-ups = "10.67.10.12"; # APC Back-UPS ES 600M1
+  };
+
   # Sites to check are answering, the way anyone would open them. Homepage links to
   # these too (services/monitoring/homepage.nix).
   services = {

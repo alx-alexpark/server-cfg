@@ -99,7 +99,7 @@ let
     };
     collection-failing = {
       title = "Device not answering";
-      expr = ''up{job=~"proxmox|switch|idrac"} == bool 0'';
+      expr = ''up{job=~"proxmox|switch|idrac|ups"} == bool 0'';
       for = "10m";
       summary = "Can't collect {{ $labels.job }} metrics from {{ $labels.instance }}";
     };

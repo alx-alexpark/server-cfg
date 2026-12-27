@@ -1,5 +1,5 @@
 # Proxmox VM 113 on the MGMT VLAN, tag 10: collects metrics from Proxmox, the
-# switch, the iDRACs and the other servers, and pushes them to Prometheus on
+# switch, the iDRACs, the UPS and the other servers, and pushes them to Prometheus on
 # external0 (modules/metrics/collector.nix). It holds read-only logins for all of
 # those, so nothing else runs here and nothing connects in but SSH.
 { lib, modulesPath, ... }:

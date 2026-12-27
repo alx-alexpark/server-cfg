@@ -142,7 +142,7 @@ let
         ))
         (more "Monitoring" "collection" (
           upOrDown "Devices" [
-            (query "{{instance}} ({{job}})" ''max by (instance, job) (up{job=~"proxmox|switch|idrac"})'')
+            (query "{{instance}} ({{job}})" ''max by (instance, job) (up{job=~"proxmox|switch|idrac|ups"})'')
           ]
         ))
       ])
@@ -540,6 +540,57 @@ let
     ];
   };
 
+  # NUT gives the load as a percentage of what the UPS can supply
+  upsPower = "network_ups_tools_ups_load / 100 * network_ups_tools_ups_realpower_nominal";
+  # For numbers that are bad when low
+  atLeast =
+    bad: warn:
+    p.steps [
+      (p.step "red" null)
+      (p.step "orange" bad)
+      (p.step "green" warn)
+    ];
+  ups = p.dashboard {
+    uid = "ups";
+    title = "UPS";
+    description = "Battery, load and mains power";
+    rows = [
+      (row 4 [
+        (states {
+          "0" = state "On mains" "green";
+          "1" = state "On battery" "red";
+        } "Power" [ (query "{{instance}}" ''network_ups_tools_ups_status{flag="OB"}'') ])
+        (states {
+          "0" = state "OK" "green";
+          "1" = state "Replace" "red";
+        } "Battery health" [ (query "{{instance}}" ''network_ups_tools_ups_status{flag="RB"}'') ])
+        (number (atLeast 50 90) "Charge" "percent" [ (query "{{instance}}" "network_ups_tools_battery_charge") ])
+        (number (atLeast 180 300) "Would last" "s" [ (query "{{instance}}" "network_ups_tools_battery_runtime") ])
+        (number (p.limits 80 90) "Load" "percent" [ (query "{{instance}}" "network_ups_tools_ups_load") ])
+        (number { } "Power used" "watt" [ (query "{{instance}}" upsPower) ])
+      ])
+      (row 8 [
+        (graph "Power used" "watt" [
+          (query "{{instance}}" upsPower)
+          (query "{{instance}} limit" "network_ups_tools_ups_realpower_nominal")
+        ])
+        (graph "Would last" "s" [
+          (query "{{instance}}" "network_ups_tools_battery_runtime")
+          (query "{{instance}} low battery" "network_ups_tools_battery_runtime_low")
+        ])
+      ])
+      (row 8 [
+        (graph "Mains voltage" "volt" [
+          (query "{{instance}}" "network_ups_tools_input_voltage")
+          (query "{{instance}} goes to battery below" "network_ups_tools_input_transfer_low")
+          (query "{{instance}} goes to battery above" "network_ups_tools_input_transfer_high")
+        ])
+        (graph "Charge" "percent" [ (query "{{instance}}" "network_ups_tools_battery_charge") ])
+        (graph "Battery voltage" "volt" [ (query "{{instance}}" "network_ups_tools_battery_voltage") ])
+      ])
+    ];
+  };
+
   collection = p.dashboard {
     uid = "collection";
     title = "Monitoring";
@@ -567,5 +618,6 @@ in
   guestPage
   switch
   hardware
+  ups
   collection
 ]
