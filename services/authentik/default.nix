@@ -9,7 +9,7 @@ let
 
   # Pinned; the update checker (services/update-checker) says on Slack when a new
   # release is out. Upgrade one minor version (2026.8 -> 2026.11) at a time.
-  version = "2026.8.7";
+  version = "2026.11.1";
 
   # Authentik runs in rootless Podman as this unprivileged user, not under the
   # Docker daemon: there is no container socket anywhere, and root in its
