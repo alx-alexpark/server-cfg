@@ -9,6 +9,10 @@
   };
   inputs.sussy-map.url = "github:alx-alexpark/sussy-map";
   inputs.sussy-map.inputs.nixpkgs.follows = "nixpkgs";
+  inputs.parkalex-dev = {
+    url = "github:alx-alexpark/parkalex.dev-ng";
+    flake = false;
+  };
 
   outputs =
     {
@@ -18,6 +22,7 @@
       nixos-facter-modules,
       receipt-printer,
       sussy-map,
+      parkalex-dev,
       ...
     }:
     let
@@ -85,7 +90,7 @@
 
       nixosConfigurations.external0 = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
-        specialArgs = { inherit sussy-map; };
+        specialArgs = { inherit sussy-map parkalex-dev; };
         modules = [
           disko.nixosModules.disko
           revision

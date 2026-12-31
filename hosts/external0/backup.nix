@@ -88,6 +88,8 @@ in
       "${authentik.home}/secrets"
       "${authentik.home}/data"
       "/var/lib/bookstack"
+      # the onion address's key
+      "/var/lib/tor/onion"
       # Sussy Map, and what the alerts and update checker have already said
       "/var/lib/private"
     ];

@@ -92,6 +92,7 @@ They also run DNS, so `git.parkalex.dev` goes straight to `external0` instead of
 | Sussy Map | map.sus.cx | Map of Yale with shared nicknames and notes |
 | SimpleLogin | m.sus.cx | Email aliases |
 | Homepage | dash.parkalex.dev | Links to all of this |
+| [parkalex.dev](https://parkalex.dev) onion | Tor only | A copy of my website; the main one is on Vercel |
 | Grafana | grafana.parkalex.dev | Graphs |
 | SFTPGo | bighdd.sus.cx | Files over SFTP and the web (home/Tailscale only) |
 | Frigate | frigate.sus.cx | Cameras (home/Tailscale only) |

@@ -22,6 +22,7 @@
     ../../services/sussy-map
     ../../services/bookstack
     ../../services/monitoring
+    ../../services/parkalex-dev
   ];
 
   networking.hostName = "external0";
