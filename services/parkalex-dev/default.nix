@@ -6,8 +6,9 @@
 # (hosts/external0/backup.nix). Losing the key means a new address. To see it:
 #   cat /var/lib/tor/onion/parkalex-dev/hostname
 #
-# The site only changes when its input is bumped. After pushing to parkalex.dev-ng:
-#   nix flake update parkalex-dev
+# The daily update (.github/workflows/update-flake.yml) pulls in new commits from
+# parkalex.dev-ng. To get one sooner:
+#   services/parkalex-dev/update.sh
 { pkgs, parkalex-dev, ... }:
 let
   site = pkgs.callPackage ./package.nix { src = parkalex-dev; };

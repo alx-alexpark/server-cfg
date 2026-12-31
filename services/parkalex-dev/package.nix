@@ -24,7 +24,7 @@ stdenv.mkDerivation {
   version = src.shortRev or "dirty";
   inherit src;
 
-  # Changes with the site's yarn.lock; a failed build prints the new one
+  # Changes with the site's yarn.lock; update.sh sets it
   yarnOfflineCache = fetchYarnDeps {
     yarnLock = "${src}/yarn.lock";
     hash = "sha256-u0GVCmLrarBpxUF4kzkqJp2wiT1+ucPD9ddM4JvB4lw=";

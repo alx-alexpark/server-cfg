@@ -29,6 +29,7 @@ jobs:
       # modules run as root on the servers, so a push to one of them would reach
       # a server by itself the next night. Bump those by hand after pushing:
       #   nix flake update sussy-map
+      # parkalex-dev is ours too, but only static files; it has its own step below.
       - name: Update flake inputs
         run: |
           cp flake.lock "$RUNNER_TEMP/flake.lock.before"
@@ -53,10 +54,27 @@ jobs:
             .#nixosConfigurations.relay0.config.system.build.toplevel \
             .#nixosConfigurations.usb-boot.config.system.build.toplevel
 
+      # The website is only files for Caddy to serve, built in Nix's sandbox, so it can
+      # follow its repo. It goes last and by itself: if it doesn't build, it stays at
+      # the old commit and the servers still get everything else.
+      - name: Update parkalex.dev
+        id: site
+        run: |
+          cp flake.lock "$RUNNER_TEMP/flake.lock.without-site"
+          if services/parkalex-dev/update.sh && nix build --no-link --print-build-logs \
+            .#nixosConfigurations.external0.config.system.build.toplevel; then
+            echo "held_back=false" >> "$GITHUB_OUTPUT"
+          else
+            cp "$RUNNER_TEMP/flake.lock.without-site" flake.lock
+            git checkout -- services/parkalex-dev/package.nix
+            echo "held_back=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::parkalex.dev didn't build, so it stays at the old commit"
+          fi
+
       - name: Commit and push
         run: |
-          if git diff --quiet flake.lock; then
-            echo "flake.lock unchanged"
+          if git diff --quiet; then
+            echo "Nothing changed"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -71,6 +89,7 @@ jobs:
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           OUTCOME: ${{ job.status }}
+          SITE_HELD_BACK: ${{ steps.site.outputs.held_back }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -z "$SLACK_WEBHOOK" ]; then
@@ -89,6 +108,9 @@ jobs:
             text=":package: *flake.lock* updated; the servers install it from 03:00:"$'\n'"$changes"
           else
             text=":white_check_mark: *flake.lock* checked; nothing new upstream today"
+          fi
+          if [ "$SITE_HELD_BACK" = true ]; then
+            text+=$'\n'":warning: parkalex.dev didn't build, so its onion copy stays at the old commit: $RUN_URL"
           fi
           jq -n --arg text "$text" '{text: $text}' \
             | curl -fsS --max-time 30 --retry 3 -H 'Content-Type: application/json' --data-binary @- "$SLACK_WEBHOOK"

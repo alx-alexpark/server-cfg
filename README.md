@@ -111,7 +111,7 @@ The servers back up and update themselves. Times are Eastern.
                          reboots if needed     DNS stays up
 ```
 
-Before the updates, a GitHub Action bumps `flake.lock` and test builds every server. If the build fails, nothing gets pushed and the servers stay on what they have. My own repos (`sussy-map` and `receipt-printer`) are left out, because their code runs on the servers. Those get updated by hand.
+Before the updates, a GitHub Action bumps `flake.lock` and test builds every server. If the build fails, nothing gets pushed and the servers stay on what they have. My own repos (`sussy-map` and `receipt-printer`) are left out, because their code runs on the servers. Those get updated by hand. My website (`parkalex.dev-ng`) is only static files, so it's included, and if it doesn't build it stays at the old version while everything else still updates.
 
 Backups are encrypted with restic and go to a Hetzner Storage Box. Slack hears about every update, every reboot, and anything that breaks.
 
